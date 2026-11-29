@@ -4,7 +4,8 @@ import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
-import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.renderpearl.api.pipeline.ColorTargetState
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
@@ -41,6 +42,7 @@ object Tracers {
         val pipeline = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
                 .withLocation(Shifted.id("pipeline/lines_on_top"))
+                .withColorTargetState(ColorTargetState.DEFAULT)
                 .withDepthStencilState(Optional.empty())
                 .build()
         )

@@ -36,6 +36,7 @@ class Buffers(private val collector: SubmitNodeCollector) {
         override fun setUv(u: Float, v: Float) = apply { ops += { it.setUv(u, v) } }
         override fun setUv1(u: Int, v: Int) = apply { ops += { it.setUv1(u, v) } }
         override fun setUv2(u: Int, v: Int) = apply { ops += { it.setUv2(u, v) } }
+        override fun setUv3(u: Float, v: Float) = apply { ops += { it.setUv3(u, v) } }
         override fun setNormal(x: Float, y: Float, z: Float) = apply { ops += { it.setNormal(x, y, z) } }
         override fun setLineWidth(w: Float) = apply { ops += { it.setLineWidth(w) } }
     }

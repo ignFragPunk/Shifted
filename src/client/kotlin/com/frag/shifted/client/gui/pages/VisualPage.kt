@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import org.lwjgl.glfw.GLFW
 
 // nausea remover, skill level numbers, and item renames
 class VisualPage : Page {
@@ -125,7 +124,7 @@ class VisualPage : Page {
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        if (to.focused && event.key() == GLFW.GLFW_KEY_ENTER) {
+        if (to.focused && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
             addRename()
             return true
         }

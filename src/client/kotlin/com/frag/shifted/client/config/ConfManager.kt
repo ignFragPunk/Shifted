@@ -64,7 +64,7 @@ object ConfManager {
         }
     }
 
-    // export / import \\
+    // export / import
     // the config as shareable text
     fun exportText(): String {
         val tree = GSON.toJsonTree(config).asJsonObject

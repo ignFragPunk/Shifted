@@ -4,6 +4,8 @@ A Hypixel Skyblock mod that is heavily focused on the rift QoL
 
 you can open the gui with **`/shifted`**
 
+![Shifted menu](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/gui.png)
+
 ---
 ## Features
 
@@ -17,12 +19,16 @@ you can open the gui with **`/shifted`**
 - **Tracers:** lines to your boss's Ichor, killer spring tower and clotgoyles
 - **Chat broadcasts** *(optional)*: sends your boss spawn, each mania and phase fails to **party** or **public** chat, with messages that is customizable and these messages are sent automatically when enabled.
 
+![Vampire slayer](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/vampire.png)
+
 ### Slayers
 
 - **Bosses per hour Hud:** for every slayer type, with a session reset
 - **Boss spawn notification.**
 - **Inventory lock:** locks your inventory and ESC keys during boss fight, can be turned for Vampire only or all slayers
 - **Sven T5 possession highlight:** outlines which wolf the boss hid in (only for 26.2 and 26.3)
+
+![Sven T5 highlight](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/sven.png)
 
 ### Rift
 

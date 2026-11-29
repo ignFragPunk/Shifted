@@ -6,7 +6,7 @@ import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
-import com.mojang.blaze3d.pipeline.RenderPipeline
+import com.mojang.renderpearl.api.pipeline.RenderPipeline
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
