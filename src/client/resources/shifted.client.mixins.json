@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.frag.shifted.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "HotbarNameMixin",
+    "ChatDropMixin",
+    "BossTagMixin",
+    "HoundTrailMixin",
+    "EntityGlowMixin",
+    "ScreenLockMixin",
+    "BlockUpdateMixin",
+    "ArmorStandOutlineMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

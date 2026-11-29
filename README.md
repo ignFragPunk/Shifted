@@ -1,0 +1,57 @@
+# Shifted
+
+A Hypixel Skyblock mod that is heavily focused on the rift QoL
+
+you can open the gui with **`/shifted`**
+
+---
+## Features
+
+### Vampire slayer
+
+- **Mechanics Hud:** timers for your boss's mechanics, Each one can be hidden, and each has its own color
+- **Mania helper:** highlights the safe blocks during mania, works even with bosses near yours
+- **Mania ending warning:** tells you when mania is safe and when it will end
+- **Ichor early warning:** a predictor that tells you when ichor will spawn
+- **Landing boxes:** a 3D box that shows you where clotgoyles and killer spring tower will land
+- **Tracers:** lines to your boss's Ichor, killer spring tower and clotgoyles
+- **Chat broadcasts** *(optional)*: sends your boss spawn, each mania and phase fails to **party** or **public** chat, with messages that is customizable and these messages are sent automatically when enabled.
+
+### Slayers
+
+- **Bosses per hour Hud:** for every slayer type, with a session reset
+- **Boss spawn notification.**
+- **Inventory lock:** locks your inventory and ESC keys during boss fight, can be turned for Vampire only or all slayers
+- **Sven T5 possession highlight:** outlines which wolf the boss hid in (only for 26.2 and 26.3)
+
+### Rift
+
+- **Ubik's Cube reminder:** once, or every few minutes, with an optional Hud timer
+- **Crux helper:**
+  - **Scribe:** highlights the coal blocks a scribe places, and an *always visible* option keeps them visible behind other blocks
+  - **Frozille:** highlights the ice shell the frozille spawns so you know which ice to break.
+
+### Loot
+
+- **Accurate drop chances:** displays the drop chance with your magic find for your drops in chat
+
+### Visual
+
+- **Remove nausea**
+- **Skill level numbers:** shows skill levels as numbers instead of the roman numerals
+- **Item names:** rename items client-side
+
+### Settings
+
+- Move every Hud element, and **share your settings** as an import/export
+
+---
+
+### Credits
+
+- Tracer line rendering adapted from [SkyHanni](https://github.com/hannibal002/SkyHanni) (LGPL-2.1).
+- Menu icons: [Google Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+
+### License
+
+Shifted is licensed under the **GNU Lesser General Public License v2.1** (`LGPL-2.1-only`). See [LICENSE](LICENSE).

@@ -1,0 +1,40 @@
+{
+	"schemaVersion": 1,
+	"id": "shifted",
+	"version": "${version}",
+	"name": "Shifted",
+	"description": "A Hypixel SkyBlock mod that is heavily focused on Rift QoL",
+	"authors": [
+		"FragPunk"
+	],
+	"license": "LGPL-2.1-only",
+	"icon": "assets/shifted/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			{
+				"value": "com.frag.shifted.Shifted",
+				"adapter": "kotlin"
+			}
+		],
+		"client": [
+			{
+				"value": "com.frag.shifted.client.ShiftedClient",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"mixins": [
+		{ "config": "shifted.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.19.5",
+		"minecraft": "~26.1.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*"
+	},
+	"suggests": {
+		"hypixel-mod-api": "*"
+	}
+}

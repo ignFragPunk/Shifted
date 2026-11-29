@@ -1,0 +1,61 @@
+package com.frag.shifted.client.gui.pages
+
+import com.frag.shifted.client.config.Conf
+import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.features.slayers.BossRate
+import com.frag.shifted.client.gui.widgets.PageBtn
+import com.frag.shifted.client.gui.widgets.Segmented
+import net.minecraft.client.gui.Font
+import net.minecraft.client.gui.GuiGraphicsExtractor
+
+// bosses per hour hud and its reset, spawn notification, inventory lock
+class SlayersPage : Page {
+    private val slayers get() = ConfManager.config.slayers
+
+    private val hudTitle = "Bosses per hour Hud"
+    private val hud = Segmented(listOf("Off", "On"), if (slayers.hud) 1 else 0) { i -> slayers.hud = i == 1 }.apply { w = 100 }
+
+    private val resetTitle = "Reset the current bph session"
+    private val reset = PageBtn("Reset") { BossRate.reset() }.apply { w = 100 }
+
+    private val alertTitle = "Boss spawn notification"
+    private val alert = Segmented(listOf("Off", "On"), if (slayers.spawnAlert) 1 else 0) { i -> slayers.spawnAlert = i == 1 }.apply { w = 100 }
+
+    private val lockTitle = "Inventory lock"
+    private val lock = Segmented(listOf("Off", "Vamp", "All"), slayers.lockMode.ordinal) { i -> slayers.lockMode = Conf.LockMode.entries[i] }
+
+    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle)
+
+    override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                      mouseX: Int, mouseY: Int, dt: Float): Int {
+        val r1 = Rows.option(ctx, font, left, right, top, hudTitle,
+            "shows your kill rate for the current slayer", hud.w, hud.h)
+        hud.x = r1.ctrlX
+        hud.y = r1.ctrlY
+        hud.draw(ctx, font, mouseX, mouseY, dt)
+
+        val r2 = Rows.option(ctx, font, left, right, r1.bottom + 14, resetTitle,
+            "start from 0 again", reset.w, reset.h)
+        reset.x = r2.ctrlX
+        reset.y = r2.ctrlY
+        reset.draw(ctx, font, mouseX, mouseY, dt)
+
+        val r3 = Rows.option(ctx, font, left, right, r2.bottom + 14, alertTitle,
+            "a cool notification with a quiet sound when your boss spawns", alert.w, alert.h)
+        alert.x = r3.ctrlX
+        alert.y = r3.ctrlY
+        alert.draw(ctx, font, mouseX, mouseY, dt)
+
+        lock.w = minOf(150, right - left)
+        val r4 = Rows.option(ctx, font, left, right, r3.bottom + 14, lockTitle,
+            "locks your inventory and ESC keys during a boss fight", lock.w, lock.h)
+        lock.x = r4.ctrlX
+        lock.y = r4.ctrlY
+        lock.draw(ctx, font, mouseX, mouseY, dt)
+
+        return r4.bottom + 14
+    }
+
+    override fun click(mx: Double, my: Double): Boolean =
+        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my)
+}

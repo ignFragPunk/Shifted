@@ -1,0 +1,58 @@
+package com.frag.shifted.client.features.loot
+
+import com.frag.shifted.Shifted
+import com.frag.shifted.client.utils.Sidebar
+import com.google.gson.Gson
+
+// drop chances from the NEU item repo, corrected from the wiki (assets/shifted/data/drops.json)
+object DropData {
+    class Source(val mob: String = "", val chance: Double = 0.0, val count: Int = 1,
+                 val note: String? = null, val kind: String? = null)
+    class Item(val name: String = "", val color: String = "", val from: List<Source> = emptyList())
+    private class Data(val neuCommit: String = "", val items: Map<String, Item> = emptyMap(),
+                       val seaCreatures: Map<String, String> = emptyMap())
+
+    private val ROMANS = listOf("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
+    private val BOOK = Regex("""^([A-Z_]+);(\d+)$""")
+
+    private var byName = mapOf<String, List<Item>>()
+    private var catchLines = mapOf<String, String>() // sea creature catch line -> its name
+
+    fun load() {
+        try {
+            val stream = DropData::class.java.getResourceAsStream("/assets/shifted/data/drops.json")
+                ?: return Shifted.LOGGER.warn("drops.json is missing from the jar")
+            val data = stream.reader(Charsets.UTF_8).use { Gson().fromJson(it, Data::class.java) }
+            val map = HashMap<String, MutableList<Item>>()
+            for ((id, item) in data.items) {
+                map.getOrPut(key(item.name)) { mutableListOf() }.add(item)
+                bookName(id, item)?.let { map.getOrPut(key(it)) { mutableListOf() }.add(item) }
+            }
+            byName = map
+            catchLines = data.seaCreatures
+            Shifted.LOGGER.info("Drop chances loaded: {} items (NEU {})", data.items.size, data.neuCommit.take(7))
+        } catch (e: Exception) {
+            Shifted.LOGGER.warn("Couldn't read drops.json", e)
+        }
+    }
+
+    // an Enchanted Book's name as the drop line shows it
+    private fun bookName(id: String, item: Item): String? {
+        if (item.name != "Enchanted Book") return null
+        val book = BOOK.find(id) ?: return null
+        val lvl = book.groupValues[2].toInt()
+        if (lvl >= ROMANS.size) return null
+        val ench = book.groupValues[1].removePrefix("ULTIMATE_").replace('_', ' ').lowercase()
+            .split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
+        return "Enchanted Book ($ench ${ROMANS[lvl]})"
+    }
+
+    fun find(name: String): List<Item> = byName[key(name)] ?: emptyList()
+
+    fun seaCreature(line: String): String? = catchLines[line.trim()]
+
+    // lower case, no colors, no leading symbols, single spaces
+    private fun key(name: String) = name.replace(Sidebar.COLOR, "")
+        .trimStart { !it.isLetterOrDigit() && it != '[' && it != '(' }
+        .split(' ').filter { it.isNotEmpty() }.joinToString(" ").lowercase()
+}
