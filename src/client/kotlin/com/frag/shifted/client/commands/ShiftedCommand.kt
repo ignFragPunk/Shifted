@@ -29,8 +29,8 @@ object ShiftedCommand {
 
     private fun onTick(client: Minecraft) {
         if (!openNext) return
-        if (client.screen != null) return
+        if (client.gui.screen() != null) return
         openNext = false
-        client.setScreen(ShiftedScreen())
+        client.gui.setScreen(ShiftedScreen())
     }
 }

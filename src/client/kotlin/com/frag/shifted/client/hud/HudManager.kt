@@ -12,7 +12,7 @@ object HudManager {
     fun register() {
         HudElementRegistry.addLast(Shifted.id("huds")) { ctx, _ ->
             val mc = Minecraft.getInstance()
-            if (mc.player == null || mc.options.hideGui) return@addLast
+            if (mc.player == null || mc.gui.hud.isHidden) return@addLast
             for (hud in all) if (hud.enabled()) drawAt(ctx, hud)
             Toasts.draw(ctx)
         }

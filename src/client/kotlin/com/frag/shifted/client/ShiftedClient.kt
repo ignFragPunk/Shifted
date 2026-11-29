@@ -17,6 +17,7 @@ import com.frag.shifted.client.features.vampire.ManiaWarning
 import com.frag.shifted.client.features.visual.NauseaRemover
 import com.frag.shifted.client.features.vampire.Tracers
 import com.frag.shifted.client.features.rift.UbikReminder
+import com.frag.shifted.client.features.slayers.Sven
 import com.frag.shifted.client.hud.HudManager
 import com.frag.shifted.client.utils.Location
 import net.fabricmc.api.ClientModInitializer
@@ -43,5 +44,6 @@ object ShiftedClient : ClientModInitializer {
 		Broadcast.register()
 		ManiaHelper.register()
 		CruxHelper.register()
+		Sven.register()
 	}
 }

@@ -3,6 +3,7 @@ package com.frag.shifted.client.features.rift
 import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import com.mojang.blaze3d.pipeline.RenderPipeline
@@ -17,7 +18,6 @@ import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.rendertype.LayeringTransform
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.level.block.Blocks
@@ -58,7 +58,7 @@ object CruxHelper {
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register { ctx -> render(ctx) }
+        LevelRenderEvents.COLLECT_SUBMITS.register { ctx -> render(ctx) }
     }
 
     private fun tick() {
@@ -127,12 +127,12 @@ object CruxHelper {
     private fun render(ctx: LevelRenderContext) {
         if (coal.isEmpty() && ice.isEmpty()) return
         val m = ctx.poseStack().last().pose()
-        val cam = Minecraft.getInstance().gameRenderer.mainCamera.position()
+        val cam = Minecraft.getInstance().gameRenderer.mainCamera().position()
         if (coal.isNotEmpty()) {
-            val type = if (ConfManager.config.crux.scribeT) ON_TOP else RenderTypes.debugQuads()
-            draw(ctx.bufferSource().getBuffer(type), m, cam, coal, SCRIBE_RGB)
+            val type = if (ConfManager.config.crux.scribeT) ON_TOP else Buffers.QUADS
+            draw(Buffers(ctx.submitNodeCollector()).getBuffer(type), m, cam, coal, SCRIBE_RGB)
         }
-        if (ice.isNotEmpty()) draw(ctx.bufferSource().getBuffer(RenderTypes.debugQuads()), m, cam, ice, ICE_RGB)
+        if (ice.isNotEmpty()) draw(Buffers(ctx.submitNodeCollector()).getBuffer(Buffers.QUADS), m, cam, ice, ICE_RGB)
     }
 
     // filled faces only

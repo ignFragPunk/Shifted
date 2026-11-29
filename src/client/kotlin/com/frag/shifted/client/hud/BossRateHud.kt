@@ -17,7 +17,7 @@ object BossRateHud : ShiftedHud {
     private val font get() = Minecraft.getInstance().font
     private val cfg get() = ConfManager.config.slayers
 
-    // hud \\
+    // hud
     override val name = "Bosses per hour"
     override var posX: Float
         get() = cfg.hudX

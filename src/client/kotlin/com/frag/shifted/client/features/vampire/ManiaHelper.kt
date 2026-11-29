@@ -1,6 +1,7 @@
 package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -8,11 +9,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
-import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.renderer.rendertype.LayeringTransform
-import net.minecraft.client.renderer.rendertype.RenderSetup
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
@@ -51,12 +47,6 @@ object ManiaHelper {
     private const val GROW = 0.002
     private const val LIFT = 0.003
 
-    private val QUADS: RenderType by lazy {
-        RenderType.create("shifted_quads",
-            RenderSetup.builder(RenderPipelines.DEBUG_QUADS).sortOnUpload()
-                .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup())
-    }
-
     // what others read \\
     var safe = listOf<BlockPos>() // the whole safe blocks
         private set(v) {
@@ -94,7 +84,7 @@ object ManiaHelper {
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register { ctx -> render(ctx) }
+        LevelRenderEvents.COLLECT_SUBMITS.register { ctx -> render(ctx) }
     }
 
     private fun tick() {
@@ -152,8 +142,8 @@ object ManiaHelper {
     // every block update
     fun feed(pos: BlockPos, state: BlockState) {
         if (!on) return
-        val green = state.`is`(Blocks.GREEN_TERRACOTTA) || state.`is`(Blocks.LIME_TERRACOTTA)
-        val paint = green || state.`is`(Blocks.RED_TERRACOTTA) || state.`is`(Blocks.REDSTONE_BLOCK) || state.`is`(Blocks.COAL_BLOCK)
+        val green = state.`is`(Blocks.DYED_TERRACOTTA.green()) || state.`is`(Blocks.DYED_TERRACOTTA.lime())
+        val paint = green || state.`is`(Blocks.DYED_TERRACOTTA.red()) || state.`is`(Blocks.REDSTONE_BLOCK) || state.`is`(Blocks.COAL_BLOCK)
         if (paint && abs(pos.y - floorY) <= STOREY && dist(pos.x, pos.z, bx, bz) < ARENA + 1.5) {
             floorOf[key(pos.x, pos.z)] = pos.y
         }
@@ -341,9 +331,9 @@ object ManiaHelper {
     private fun render(ctx: LevelRenderContext) {
         if (safe.isEmpty()) return
         val lvl = Minecraft.getInstance().level ?: return
-        val vc = ctx.bufferSource().getBuffer(QUADS)
+        val vc = Buffers(ctx.submitNodeCollector()).getBuffer(Buffers.QUADS)
         val m = ctx.poseStack().last().pose()
-        val cam = Minecraft.getInstance().gameRenderer.mainCamera.position()
+        val cam = Minecraft.getInstance().gameRenderer.mainCamera().position()
         val color = (0x60 shl 24) or (LandingBox.color("MANIA") and 0xFFFFFF)
         for (p in safe) {
             val state = lvl.getBlockState(p)

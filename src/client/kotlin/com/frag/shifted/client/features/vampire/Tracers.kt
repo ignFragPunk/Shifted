@@ -2,6 +2,7 @@ package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.mojang.blaze3d.pipeline.RenderPipeline
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -53,7 +54,7 @@ object Tracers {
     fun glowColor(id: Int) = glow[id] ?: -1
 
     fun register() {
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register { ctx -> render(ctx) }
+        LevelRenderEvents.COLLECT_SUBMITS.register { ctx -> render(ctx) }
         ClientTickEvents.END_CLIENT_TICK.register { refreshGlow() }
     }
 
@@ -68,7 +69,7 @@ object Tracers {
         val lvl = mc.level ?: return
         val player = mc.player ?: return
         if (!Location.onHypixel() || !Location.inRift()) return
-        val cam = mc.gameRenderer.mainCamera.position()
+        val cam = mc.gameRenderer.mainCamera().position()
         fun seen(p: Vec3) =
             lvl.clip(ClipContext(cam, p, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).type == HitResult.Type.MISS
 
@@ -108,14 +109,14 @@ object Tracers {
         if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) ends += e.getPosition(pt).add(0.0, HOUND_MID, 0.0) to LandingBox.color("CLOTGOYLES")
         if (ends.isEmpty()) return
 
-        val camera = mc.gameRenderer.mainCamera
+        val camera = mc.gameRenderer.mainCamera()
         val cam = camera.position()
         val fwd = camera.forwardVector()
         val start = crosshair(ctx.levelState().cameraRenderState)
         val sx = start.x()
         val sy = start.y()
         val sz = start.z()
-        val vc = ctx.bufferSource().getBuffer(ON_TOP)
+        val vc = Buffers(ctx.submitNodeCollector()).getBuffer(ON_TOP)
         val pose = ctx.poseStack().last()
         for ((p, color) in ends) {
             var ex = (p.x - cam.x).toFloat()

@@ -43,14 +43,11 @@ class VampirePage : Page {
     private val maniaWarn = Segmented(listOf("Off", "On"), if (bosses.maniaLastRing) 1 else 0) { bosses.maniaLastRing = it == 1 }
         .apply { w = 100 }
 
-    private val ichorOn get() = "ICHOR" !in bosses.hidden
     private val ichorTitle = "early warning"
     private val ichorPre = Segmented(listOf("Off", "5s", "10s"), when (bosses.ichorPredict) { 5 -> 1; 10 -> 2; else -> 0 }) {
         bosses.ichorPredict = when (it) { 1 -> 5; 2 -> 10; else -> 0 }
     }.apply { w = 100 }
 
-    private val clotOn get() = "CLOTGOYLES" !in bosses.hidden
-    private val springOn get() = "KILLER SPRING" !in bosses.hidden
     private val boxTitle = "landing box"
     private val clotBox = Segmented(listOf("Off", "On"), if (bosses.clotBox) 1 else 0) { bosses.clotBox = it == 1 }.apply { w = 100 }
     private val springBox = Segmented(listOf("Off", "On"), if (bosses.springBox) 1 else 0) { bosses.springBox = it == 1 }.apply { w = 100 }

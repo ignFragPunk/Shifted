@@ -106,7 +106,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
     private fun save() {
         saved = true
         ConfManager.save()
-        minecraft.setScreen(parent)
+        minecraft.gui.setScreen(parent)
     }
 
     // esc = cancel
@@ -116,6 +116,6 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
             hud.posY = old.second
             hud.scale = old.third
         }
-        minecraft.setScreen(parent)
+        minecraft.gui.setScreen(parent)
     }
 }

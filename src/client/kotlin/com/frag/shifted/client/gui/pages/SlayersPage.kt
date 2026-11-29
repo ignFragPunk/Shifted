@@ -24,7 +24,10 @@ class SlayersPage : Page {
     private val lockTitle = "Inventory lock"
     private val lock = Segmented(listOf("Off", "Vamp", "All"), slayers.lockMode.ordinal) { i -> slayers.lockMode = Conf.LockMode.entries[i] }
 
-    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle)
+    private val svenTitle = "Sven T5 possession highlight"
+    private val sven = Segmented(listOf("Off", "On"), if (slayers.svenHighlight) 1 else 0) { i -> slayers.svenHighlight = i == 1 }.apply { w = 100 }
+
+    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -53,9 +56,15 @@ class SlayersPage : Page {
         lock.y = r4.ctrlY
         lock.draw(ctx, font, mouseX, mouseY, dt)
 
-        return r4.bottom + 14
+        val r5 = Rows.option(ctx, font, left, right, r4.bottom + 14, svenTitle,
+            "outlines the chief sven 5 hid in", sven.w, sven.h)
+        sven.x = r5.ctrlX
+        sven.y = r5.ctrlY
+        sven.draw(ctx, font, mouseX, mouseY, dt)
+
+        return r5.bottom + 14
     }
 
     override fun click(mx: Double, my: Double): Boolean =
-        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my)
+        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my) || sven.click(mx, my)
 }

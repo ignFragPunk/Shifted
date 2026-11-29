@@ -88,6 +88,6 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
 
     // ESC or Cancel: nothing changed
     override fun onClose() {
-        Minecraft.getInstance().setScreen(ShiftedScreen())
+        Minecraft.getInstance().gui.setScreen(ShiftedScreen())
     }
 }

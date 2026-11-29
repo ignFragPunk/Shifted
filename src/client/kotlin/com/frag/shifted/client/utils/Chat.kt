@@ -17,7 +17,7 @@ object Chat {
         .append(Component.literal("] ").withColor(Theme.HINT_RGB))
 
     fun send(msg: Component) {
-        Minecraft.getInstance().gui.chat.addClientSystemMessage(Component.empty().append(PREFIX).append(msg))
+        Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.empty().append(PREFIX).append(msg))
     }
 
     fun gradient(text: String, from: Int, to: Int): MutableComponent {

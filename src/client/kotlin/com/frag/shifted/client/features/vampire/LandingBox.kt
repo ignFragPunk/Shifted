@@ -1,6 +1,7 @@
 package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Buffers
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
@@ -24,7 +25,7 @@ object LandingBox {
     private const val LINE_WIDTH = 3f
 
     fun register() {
-        LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register { ctx -> render(ctx) }
+        LevelRenderEvents.COLLECT_SUBMITS.register { ctx -> render(ctx) }
     }
 
     // boxes \\
@@ -34,9 +35,9 @@ object LandingBox {
         val hounds = if (b.clotBox && "CLOTGOYLES" !in b.hidden) Hounds.landings() else emptyList()
         val springs = if (b.springBox && "KILLER SPRING" !in b.hidden) BossTracker.springLandings() else emptyList()
         if (hounds.isEmpty() && springs.isEmpty()) return
-        val vc = ctx.bufferSource().getBuffer(RenderTypes.lines())
+        val vc = Buffers(ctx.submitNodeCollector()).getBuffer(RenderTypes.lines())
         val e = ctx.poseStack().last()
-        val cam = Minecraft.getInstance().gameRenderer.mainCamera.position()
+        val cam = Minecraft.getInstance().gameRenderer.mainCamera().position()
         for (p in hounds) box(vc, e, cam, p, HOUND_W, HOUND_H, color("CLOTGOYLES"))
         for (p in springs) box(vc, e, cam, p, TOWER_W, TOWER_H, color("KILLER SPRING"))
     }

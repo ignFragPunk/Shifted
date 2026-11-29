@@ -20,7 +20,7 @@ class SettingsPage(private val screen: Screen) : Page {
 
     // options \\
     private val hudPosTitle = "Hud positions"
-    private val editHud = PageBtn("Edit Hud positions") { Minecraft.getInstance().setScreen(HudEditScreen(screen)) }
+    private val editHud = PageBtn("Edit Hud positions") { Minecraft.getInstance().gui.setScreen(HudEditScreen(screen)) }
 
     private val shareTitle = "Share settings"
     private val exportBtn = PageBtn("Export") { ImportFlow.export() }.apply { w = 70 }

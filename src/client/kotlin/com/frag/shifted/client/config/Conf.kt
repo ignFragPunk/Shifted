@@ -61,6 +61,7 @@ class Conf {
         var hudY = SLAYERS_Y
         var spawnAlert = true
         var lockMode = LockMode.OFF
+        var svenHighlight = true
     }
 
     class Items {
