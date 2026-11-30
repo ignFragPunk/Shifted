@@ -11,6 +11,12 @@ object NauseaRemover {
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
     }
 
+    fun block(entityId: Int): Boolean {
+        if (!ConfManager.config.visual.noNausea || !Location.onHypixel()) return false
+        val player = Minecraft.getInstance().player ?: return false
+        return entityId == player.id
+    }
+
     private fun tick(client: Minecraft) {
         if (!ConfManager.config.visual.noNausea || !Location.onHypixel()) return
         val player = client.player ?: return

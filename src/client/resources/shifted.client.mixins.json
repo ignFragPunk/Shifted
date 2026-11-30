@@ -11,7 +11,8 @@
     "EntityGlowMixin",
     "ScreenLockMixin",
     "BlockUpdateMixin",
-    "ArmorStandOutlineMixin"
+    "ArmorStandOutlineMixin",
+    "NauseaMixin"
   ],
   "injectors": {
     "defaultRequire": 1
