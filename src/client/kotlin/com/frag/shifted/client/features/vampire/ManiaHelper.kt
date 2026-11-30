@@ -25,7 +25,7 @@ object ManiaHelper {
     // arena \\
     private val EDGE = doubleArrayOf(2.0, 5.0, 7.5, 10.0, 12.55, 14.5)
     private const val ARENA = 14.5
-    private const val STOREY = 7
+    private const val STOREY = 5
     private const val FAR = 64
     private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
@@ -41,6 +41,7 @@ object ManiaHelper {
     private const val BEAT_MS = 300L
     private const val SLOT_MS = 150L
     private const val NEAR_MS = 60L
+    private const val GAP_MS = 10L
     private val SLOTS = longArrayOf(70L, 1_320L, 2_340L)
 
     // drawing \\
@@ -74,6 +75,7 @@ object ManiaHelper {
     // timing, own and other manias \\
     private var anchor = 0L
     private val ends = HashMap<Int, ArrayList<Long>>()
+    private val seen = HashMap<Int, Double>()
     private val held = HashMap<Int, Int>()
     private val twice = HashMap<Long, Int>()
 
@@ -115,6 +117,7 @@ object ManiaHelper {
         fz = feet.z
         floorY = floor(feet.y).toInt()
         ends.clear()
+        seen.clear()
         held.clear()
         twice.clear()
         anchor = System.currentTimeMillis() + (bar * 1000).toLong() - FIRST_MS
@@ -132,10 +135,12 @@ object ManiaHelper {
         val at = System.currentTimeMillis()
         for (o in BossTracker.bosses) {
             val s = o.mechanics["MANIA"] ?: continue
+            if (seen.put(o.id, s) == s) continue
             val e = at + (s * 1000).toLong()
             val r = ends.getOrPut(o.id) { ArrayList() }
             if (r.isNotEmpty() && abs(e - r.last()) > 1_000L) r.clear()
             r += e
+            if (r.size > 30) r.removeAt(0)
         }
     }
 
@@ -148,15 +153,20 @@ object ManiaHelper {
             floorOf[key(pos.x, pos.z)] = pos.y
         }
         if (green) {
-            if (batch.isEmpty()) batchAt = System.currentTimeMillis()
+            val now = System.currentTimeMillis()
+            if (batch.isNotEmpty() && now - batchAt > GAP_MS) {
+                decide(batch.toList(), batchAt)
+                batch.clear()
+            }
+            if (batch.isEmpty()) batchAt = now
             batch += pos.immutable()
         }
     }
 
     // deciding the ring
     private fun decide(cells: List<BlockPos>, t: Long) {
-        val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY } // same floor only
-        val others = manias.map { it.feet }
+        val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
+        val others = manias.filter { abs(it.feet.y - floorY) <= STOREY }.map { it.feet }
         fun mine(p: BlockPos, cx: Double, cz: Double): Boolean {
             if (abs(p.y - floorY) > STOREY) return false
             val d = dist(p.x, p.z, cx, cz)
@@ -183,10 +193,13 @@ object ManiaHelper {
         val cx = bx + best % 3 - 1
         val cz = bz + best / 3 - 1
         val arena = cells.filter { abs(it.y - floorY) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
-        if (arena.size < MIN_CELLS) return
+        if (arena.size < (if (cells.size < MIN_CELLS && (manias.isEmpty() || who == 1)) 1 else MIN_CELLS)) return
         var (b, share) = purest(arena, cx, cz)
         if (who == 1) {
-            if (b !in 1..4 || share < PURE) return
+            if (b !in 1..4 || share < PURE) {
+                b = unmix(cells, cx, cz, manias)
+                if (b !in 1..4) return
+            }
             if (b != ring) anchor = t
             ring = b
             safe = ringBlocks(b, cx, cz)
@@ -205,7 +218,7 @@ object ManiaHelper {
             if (b !in 1..4 || share < PURE) return
         }
         if (b != ring) {
-            if (others.isNotEmpty() && !onBeat) return
+            if (manias.any { fits(cells, it) } && !onBeat) return
             anchor = t
         }
         ring = b
@@ -216,7 +229,8 @@ object ManiaHelper {
         if (manias.isEmpty()) return 0
         val myEnd = end(BossTracker.mine?.id) ?: return 0
         val (ms, dm) = slot(t, myEnd)
-        val hits = manias.mapNotNull { m -> end(m.id)?.let { slot(t, it) }?.takeIf { it.first >= 0 }?.let { Triple(m, it.first, it.second) } }
+        val hits = manias.filter { fits(cells, it) }
+            .mapNotNull { m -> end(m.id)?.let { slot(t, it) }?.takeIf { it.first >= 0 }?.let { Triple(m, it.first, it.second) } }
         if (hits.isEmpty()) return if (ms >= 0) 1 else 0
         if (ms < 0 || hits.minOf { it.third } + NEAR_MS < dm) {
             learn(cells, hits)
@@ -251,12 +265,33 @@ object ManiaHelper {
 
     private fun end(id: Int?): Long? = id?.let { ends[it] }?.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] }
 
+    private fun fits(cells: List<BlockPos>, m: BossTracker.Mania): Boolean {
+        val cx = floor(m.feet.x) + 0.5
+        val cz = floor(m.feet.z) + 0.5
+        val c = cells.filter { abs(it.y - m.feet.y) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
+        return c.size >= MIN_CELLS && purest(c, cx, cz).second >= PURE
+    }
+
+    private fun unmix(cells: List<BlockPos>, cx: Double, cz: Double, manias: List<BossTracker.Mania>): Int {
+        for (m in manias) {
+            val ox = floor(m.feet.x) + 0.5
+            val oz = floor(m.feet.z) + 0.5
+            val pool = cells.filter { abs(it.y - floorY) <= STOREY && (dist(it.x, it.z, cx, cz) < ARENA || dist(it.x, it.z, ox, oz) < ARENA) }
+            if (pool.size < MIN_CELLS) continue
+            val byR = (1..4).map { r ->
+                r to (1..4).maxOf { o -> pool.count { band(dist(it.x, it.z, cx, cz)) == r || band(dist(it.x, it.z, ox, oz)) == o }.toDouble() / pool.size }
+            }.sortedByDescending { it.second }
+            if (byR[0].second >= 0.9 && byR[0].second - byR[1].second >= 0.1) return byR[0].first
+        }
+        return -1
+    }
+
     // remembers which ring another mania is holding
     private fun learn(cells: List<BlockPos>, hits: List<Triple<BossTracker.Mania, Int, Long>>) {
         for ((m, _, _) in hits) {
             val cx = floor(m.feet.x) + 0.5
             val cz = floor(m.feet.z) + 0.5
-            val c = cells.filter { abs(it.y - floorY) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
+            val c = cells.filter { abs(it.y - m.feet.y) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
             if (c.size < MIN_CELLS) continue
             val (b, share) = purest(c, cx, cz)
             if (share >= PURE) held[m.id] = b
