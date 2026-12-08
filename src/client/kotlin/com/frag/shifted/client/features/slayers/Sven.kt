@@ -26,7 +26,7 @@ object Sven {
     private const val LEAVE = 1.0
     private const val POLTERAGE = 33
     private const val GLOW = 0xFF2020
-    private const val SOUL = "Packmaster Soul"
+    const val SOUL = "Packmaster Soul"
     private const val STUN = "Vulnerable"
     private const val SPAWN_MS = 3000L
     private val WOLVES = listOf("Warrior Wolf", "Ranger Wolf", "Howling Wolf", "Explosive Wolf")

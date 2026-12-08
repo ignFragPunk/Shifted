@@ -43,10 +43,10 @@ object DropChance {
         sources.filter { it.count == count }.let { if (it.isNotEmpty() && count > 1) sources = it }
         val chances = sources.map { it.chance }.distinct()
         if (chances.isEmpty() || chances.min() >= 100.0) return shown
-        return shown.copy().append(suffix(chances.min(), chances.max(), mf, sources.firstNotNullOfOrNull { it.note }))
+        return shown.copy().append(suffix(chances.min(), chances.max(), mf, sources))
     }
 
-    private fun suffix(lo: Double, hi: Double, mf: Double, note: String?): Component {
+    private fun suffix(lo: Double, hi: Double, mf: Double, sources: List<DropData.Source>): Component {
         val out = Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY)
         if (lo == hi) {
             out.append(Component.literal(oneIn(lo)).withStyle(ChatFormatting.WHITE))
@@ -56,10 +56,12 @@ object DropChance {
                 out.append(Component.literal(oneIn(eff)).withStyle(ChatFormatting.GREEN))
             }
         } else {
-            out.append(Component.literal("${pct(lo)} – ${pct(hi)}").withStyle(ChatFormatting.WHITE))
-            out.append(Component.literal(" (depends on the mob)").withStyle(ChatFormatting.GRAY))
+            val list = sources.sortedBy { it.chance }
+            val text = list.take(3).joinToString(" · ") { "${it.mob} ${oneIn(it.chance)}" }
+            out.append(Component.literal(text).withStyle(ChatFormatting.WHITE))
+            if (list.size > 3) out.append(Component.literal(" · +${list.size - 3} more").withStyle(ChatFormatting.GRAY))
         }
-        note?.let { out.append(Component.literal(" $it").withStyle(ChatFormatting.GRAY)) }
+        sources.firstNotNullOfOrNull { it.note }?.let { out.append(Component.literal(" $it").withStyle(ChatFormatting.GRAY)) }
         return out
     }
 
@@ -77,8 +79,6 @@ object DropChance {
         }, Style.EMPTY)
         return code
     }
-
-    private fun pct(v: Double) = BigDecimal(v).round(MathContext(3)).stripTrailingZeros().toPlainString() + "%"
 
     private fun oneIn(v: Double) = "1 in " + String.format(Locale.ROOT, "%,d", (100.0 / v).roundToLong())
 }
