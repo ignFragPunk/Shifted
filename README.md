@@ -22,7 +22,8 @@ you can open the gui with **`/shifted`**
 - **Bosses per hour Hud:** for every slayer type, with a session reset
 - **Boss spawn notification.**
 - **Inventory lock:** locks your inventory and ESC keys during boss fight, can be turned for Vampire only or all slayers
-- **Sven T5 possession highlight:** outlines which wolf the boss hid in (only for 26.2 and 26.3)
+- **Sven T5 possession highlight:** outlines which wolf the boss hid in
+- **Click swap order fix:** fixes the problem with vanilla mc bug where if the player click from slot 1 and swap to slot 2 in the same tick, it will click on the new slot, not the old slot. **Use at your own risk**
 
 ### Rift
 
