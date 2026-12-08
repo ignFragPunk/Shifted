@@ -1,12 +1,17 @@
 package com.frag.shifted.client.features.loot
 
 import com.frag.shifted.client.features.slayers.BossRate
+import com.frag.shifted.client.features.slayers.Slayer
+import com.frag.shifted.client.features.slayers.Sven
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.decoration.ArmorStand
+import kotlin.math.abs
 
 // which mob a drop came from
 object DropSource {
@@ -21,6 +26,13 @@ object DropSource {
     private const val KILL_RANGE = 24.0
     private const val NEAR = 16.0
     private const val MAX_KILLS = 20
+    private const val SHARE_MS = 3_000L
+    private const val OWNER_MS = 600_000L
+
+    private val LOOT_SHARE = Regex("""^LOOT SHARE!? You received loot for assisting (\w+)!""")
+    private val OWNER = Regex("""^(\w+)'s SLAYER BOSS$""")
+    private val TIER = Regex("""\b(I|II|III|IV|V)\b""")
+    private val TIER_END = Regex(""" (I|II|III|IV|V)$""")
 
     private class Kill(val name: String, val at: Long)
 
@@ -29,12 +41,18 @@ object DropSource {
     private var seaAt = 0L
     private var dug = ""
     private var dugAt = 0L
+    private class Boss(val mob: String, val at: Long)
+    private val owners = HashMap<String, Boss>()
+    private var sharedFrom = ""
+    private var sharedAt = 0L
+    private var scan = 0
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
             if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, "").trim())
         }
         ClientEntityEvents.ENTITY_UNLOAD.register { entity, _ -> onUnload(entity) }
+        ClientTickEvents.END_CLIENT_TICK.register { if (++scan % 10 == 0 && Location.onHypixel()) findOwners() }
     }
 
     private fun onChat(text: String) {
@@ -45,6 +63,10 @@ object DropSource {
         DUG.find(text)?.let {
             dug = it.groupValues[1]
             dugAt = System.currentTimeMillis()
+        }
+        LOOT_SHARE.find(text)?.let {
+            sharedFrom = it.groupValues[1]
+            sharedAt = System.currentTimeMillis()
         }
     }
 
@@ -69,6 +91,10 @@ object DropSource {
             val around = all.filter { s -> near.any { same(s.mob, it) } }
             if (around.isNotEmpty()) return around
         }
+        shared(now)?.let { boss ->
+            val match = all.filter { same(it.mob, boss) }.ifEmpty { all.filter { sameSlayer(it.mob, boss) } }
+            if (match.isNotEmpty()) return match
+        }
         for (hint in hints(now)) {
             val match = all.filter { same(it.mob, hint) }
             if (match.isNotEmpty()) return match
@@ -84,6 +110,34 @@ object DropSource {
         if (now - seaAt < RECENT_MS) add(sea)
         if (now - dugAt < RECENT_MS) add(dug)
     }
+
+    private fun shared(now: Long): String? {
+        if (now - sharedAt > SHARE_MS) return null
+        return owners[sharedFrom]?.mob ?: BossRate.lastType?.boardNames?.first()
+    }
+
+    private fun findOwners() {
+        val level = Minecraft.getInstance().level ?: return
+        val now = System.currentTimeMillis()
+        val stands = level.entitiesForRendering().filterIsInstance<ArmorStand>()
+        for (tag in stands) {
+            val owner = OWNER.find(text(tag))?.groupValues?.get(1) ?: continue
+            val mob = stands.firstNotNullOfOrNull { s ->
+                if (abs(s.x - tag.x) > 0.6 || abs(s.z - tag.z) > 0.6 || abs(s.y - tag.y) > 1.5) null else bossName(text(s))
+            } ?: continue
+            owners[owner] = Boss(mob, now)
+        }
+        owners.values.removeIf { now - it.at > OWNER_MS }
+    }
+
+    private fun bossName(name: String): String? {
+        if (name.contains(Sven.SOUL)) return "Sven Packmaster V"
+        val base = Slayer.fromBoard(name)?.boardNames?.first() ?: return null
+        val tier = TIER.find(name.substringAfter(base))?.value ?: return base
+        return "$base $tier"
+    }
+
+    private fun text(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.trim() ?: ""
 
     private fun nearbyMobs(dyingOnly: Boolean): Set<String> {
         val mc = Minecraft.getInstance()
@@ -103,6 +157,9 @@ object DropSource {
         val h = hint.lowercase()
         return m == h || m.endsWith(" $h")
     }
+
+    private fun sameSlayer(mob: String, hint: String) =
+        same(mob.substringBefore(" (").replace(TIER_END, ""), hint.replace(TIER_END, ""))
 
     private fun mobTag(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.let { MOB.find(it) }
 
