@@ -25,7 +25,8 @@ object ManiaHelper {
     // arena \\
     private val EDGE = doubleArrayOf(2.0, 5.0, 7.5, 10.0, 12.55, 14.5)
     private const val ARENA = 14.5
-    private const val STOREY = 5
+    private const val STOREY = 6
+    private const val REACH = 26.0
     private const val FAR = 64
     private val STEPS = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
@@ -34,15 +35,21 @@ object ManiaHelper {
     private const val PURE = 0.8
     private const val TALLY_PURE = 0.95
     private const val KEEP = 0.5
+    private const val COVER = 0.9
+    private const val MISS = 0.03
+    private const val UNSURE = -2
 
     // timing \\
-    private const val FIRST_MS = 25_100L
-    private const val CYCLE_MS = 3_280L
+    private const val TICK = 50L
+    private const val OPEN_BAR = 24_950L
+    private const val CYCLE_MS = 65 * TICK
+    private const val STEP = 100L
     private const val BEAT_MS = 300L
     private const val SLOT_MS = 150L
     private const val NEAR_MS = 60L
     private const val GAP_MS = 10L
-    private val SLOTS = longArrayOf(70L, 1_320L, 2_340L)
+    private const val HIDE_MS = 400L
+    private val SLOTS = longArrayOf(0L, 25 * TICK, 45 * TICK) // terracotta, redstone, coal
 
     // drawing \\
     private const val GROW = 0.002
@@ -66,18 +73,28 @@ object ManiaHelper {
     private var fx = 0.0
     private var fz = 0.0
     private var floorY = 0
+    private var yLo = 0
+    private var yHi = 0
     private val tally = IntArray(9)
     private val floorOf = HashMap<Long, Int>()
 
     private val batch = ArrayList<BlockPos>()
     private var batchAt = 0L
+    private val tickGreen = ArrayList<BlockPos>() // green paint this tick for colorFit
+    private val tickRed = ArrayList<BlockPos>()
+    private var tickAt = 0L
+    private val painted = HashSet<Long>() // every column painted near own floor
 
     // timing, own and other manias \\
     private var anchor = 0L
-    private val ends = HashMap<Int, ArrayList<Long>>()
-    private val seen = HashMap<Int, Double>()
+    private val bars = HashMap<Int, ArrayDeque<LongArray>>()
     private val held = HashMap<Int, Int>()
     private val twice = HashMap<Long, Int>()
+    private var decided = -1L
+    private var lock: Long? = null
+    private var unsure: Long? = null
+    private var decidedAt = 0L
+    private var repaintAt = 0L
 
     // standable blocks \\
     private var walk = HashSet<BlockPos>()
@@ -94,33 +111,42 @@ object ManiaHelper {
         val b = ConfManager.config.bosses
         val bar = boss?.mechanics?.get("MANIA")
         val active = b.maniaHelper && Location.onHypixel() && Location.inRift() && bar != null
-        if (active && !on && !start(bar)) return
+        if (active && !on && !start()) return
         on = active
         if (!on) {
             safe = emptyList()
             ring = -1
             batch.clear()
+            tickGreen.clear()
+            tickRed.clear()
             return
         }
         readBars()
+        clip()
         if (batch.isNotEmpty()) {
             decide(batch.toList(), batchAt)
             batch.clear()
         }
+        if (tickGreen.isNotEmpty() || tickRed.isNotEmpty()) {
+            if (repainted(tickGreen, tickRed)) repaintAt = tickAt
+            colorPath(tickGreen.toList(), tickRed.toList(), tickAt)
+            tickGreen.clear()
+            tickRed.clear()
+        }
+        hide()
     }
 
-    private fun start(bar: Double): Boolean {
+    private fun start(): Boolean {
         val feet = BossTracker.myBossFeet() ?: return false
         bx = floor(feet.x) + 0.5
         bz = floor(feet.z) + 0.5
         fx = feet.x
         fz = feet.z
         floorY = floor(feet.y).toInt()
-        ends.clear()
-        seen.clear()
+        bars.clear()
         held.clear()
         twice.clear()
-        anchor = System.currentTimeMillis() + (bar * 1000).toLong() - FIRST_MS
+        anchor = 0L
         tally.fill(0)
         floorOf.clear()
         walk = HashSet()
@@ -128,20 +154,46 @@ object ManiaHelper {
         safe = emptyList()
         ring = -1
         batch.clear()
+        tickGreen.clear()
+        tickRed.clear()
+        painted.clear()
+        decided = -1
+        lock = null
+        unsure = null
+        decidedAt = 0L
+        repaintAt = 0L
         return true
     }
 
     private fun readBars() {
         val at = System.currentTimeMillis()
         for (o in BossTracker.bosses) {
-            val s = o.mechanics["MANIA"] ?: continue
-            if (seen.put(o.id, s) == s) continue
-            val e = at + (s * 1000).toLong()
-            val r = ends.getOrPut(o.id) { ArrayList() }
-            if (r.isNotEmpty() && abs(e - r.last()) > 1_000L) r.clear()
-            r += e
-            if (r.size > 30) r.removeAt(0)
+            val s = ((o.mechanics["MANIA"] ?: continue) * 1000).roundToLong()
+            val r = bars.getOrPut(o.id) { ArrayDeque() }
+            if (r.lastOrNull()?.get(0) == s) continue
+            if (r.isNotEmpty() && s > r.last()[0]) r.clear() // a new mania on that boss
+            r.addLast(longArrayOf(s, at))
+            if (r.size > 8) r.removeFirst()
         }
+    }
+
+    private fun clip() {
+        yLo = floorY - STOREY
+        yHi = floorY + STOREY
+        for (m in BossTracker.otherManias()) {
+            if (hypot(floor(m.feet.x) + 0.5 - bx, floor(m.feet.z) + 0.5 - bz) > REACH) continue
+            val oy = floor(m.feet.y).toInt()
+            if (oy - floorY >= STOREY) yHi = minOf(yHi, (floorY + oy) / 2)
+            else if (floorY - oy >= STOREY) yLo = maxOf(yLo, (floorY + oy) / 2 + 1)
+        }
+    }
+
+    private fun own(y: Int) = y in yLo..yHi
+
+    private fun phase(id: Int?, t: Long): Long? {
+        val r = id?.let { bars[it] } ?: return null
+        val (s, at) = r.lastOrNull { it[1] <= t } ?: r.firstOrNull() ?: return null
+        return OPEN_BAR - s + (t - at).coerceIn(0L, STEP)
     }
 
     // every block update
@@ -149,8 +201,12 @@ object ManiaHelper {
         if (!on) return
         val green = state.`is`(Blocks.DYED_TERRACOTTA.green()) || state.`is`(Blocks.DYED_TERRACOTTA.lime())
         val paint = green || state.`is`(Blocks.DYED_TERRACOTTA.red()) || state.`is`(Blocks.REDSTONE_BLOCK) || state.`is`(Blocks.COAL_BLOCK)
-        if (paint && abs(pos.y - floorY) <= STOREY && dist(pos.x, pos.z, bx, bz) < ARENA + 1.5) {
+        if (paint && own(pos.y) && dist(pos.x, pos.z, bx, bz) < ARENA + 1.5) {
             floorOf[key(pos.x, pos.z)] = pos.y
+        }
+        if (paint && own(pos.y)) {
+            if (tickGreen.isEmpty() && tickRed.isEmpty()) tickAt = System.currentTimeMillis()
+            if (green) tickGreen += pos.immutable() else tickRed += pos.immutable()
         }
         if (green) {
             val now = System.currentTimeMillis()
@@ -165,10 +221,12 @@ object ManiaHelper {
 
     // deciding the ring
     private fun decide(cells: List<BlockPos>, t: Long) {
+        val cyc = cycleOf(t)
+        if (cyc != null && cyc == unsure) return
         val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
         val others = manias.filter { abs(it.feet.y - floorY) <= STOREY }.map { it.feet }
         fun mine(p: BlockPos, cx: Double, cz: Double): Boolean {
-            if (abs(p.y - floorY) > STOREY) return false
+            if (!own(p.y)) return false
             val d = dist(p.x, p.z, cx, cz)
             return d < ARENA && others.none { dist(p.x, p.z, it.x, it.z) <= d }
         }
@@ -180,7 +238,7 @@ object ManiaHelper {
             return others.any { hypot(cx - it.x, cz - it.z) < me }
         }
 
-        val who = whose(cells, t, manias)
+        val who = whose(cells.filter { own(it.y) }, t, manias)
         if (who < 0) return
         for (i in 0 until 9) {
             if (theirs(i) || (manias.isNotEmpty() && who != 1)) continue
@@ -192,7 +250,7 @@ object ManiaHelper {
         val best = (0 until 9).filter { !theirs(it) }.maxBy { tally[it] * 2 + if (it == 4) 1 else 0 }
         val cx = bx + best % 3 - 1
         val cz = bz + best / 3 - 1
-        val arena = cells.filter { abs(it.y - floorY) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
+        val arena = cells.filter { own(it.y) && dist(it.x, it.z, cx, cz) < ARENA }
         if (arena.size < (if (cells.size < MIN_CELLS && (manias.isEmpty() || who == 1)) 1 else MIN_CELLS)) return
         var (b, share) = purest(arena, cx, cz)
         if (who == 1) {
@@ -200,14 +258,13 @@ object ManiaHelper {
                 b = unmix(cells, cx, cz, manias)
                 if (b !in 1..4) return
             }
-            if (b != ring) anchor = t
-            ring = b
-            safe = ringBlocks(b, cx, cz)
+            show(b, cx, cz, t)
             return
         }
 
-        val k = ((t - anchor).toDouble() / CYCLE_MS).roundToLong()
-        val onBeat = abs(t - anchor - k * CYCLE_MS) <= BEAT_MS
+        val p = phase(BossTracker.mine?.id, t) ?: return
+        val k = ((p - anchor).toDouble() / CYCLE_MS).roundToLong()
+        val onBeat = abs(p - anchor - k * CYCLE_MS) <= BEAT_MS
         val clean = b in 1..4 && share >= PURE && others.all { purest(arena, it.x, it.z).second < share || onBeat }
         if (!clean) {
             val c = cells.filter { mine(it, cx, cz) }
@@ -217,26 +274,144 @@ object ManiaHelper {
             share = r.second
             if (b !in 1..4 || share < PURE) return
         }
-        if (b != ring) {
-            if (manias.any { fits(cells, it) } && !onBeat) return
-            anchor = t
-        }
+        if (b != ring && manias.any { fits(cells, it) } && !onBeat) return
+        show(b, cx, cz, t)
+    }
+
+    private fun show(b: Int, cx: Double, cz: Double, t: Long) {
+        val k = cycleOf(t)
+        if (b != ring && k != null && k == lock) return
+        if (b != ring) anchor = phase(BossTracker.mine?.id, t) ?: anchor
         ring = b
         safe = ringBlocks(b, cx, cz)
+        decided = k ?: decided
+        decidedAt = t
+    }
+
+    private fun colorPath(green: List<BlockPos>, red: List<BlockPos>, t: Long) {
+        val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
+        if (manias.isEmpty() || red.isEmpty()) return
+        val k = cycleOf(t)
+        var r = colorFit(green, red, manias, t)
+        if (r == UNSURE) {
+            if (k != null && k != lock) {
+                unsure = k
+                safe = emptyList()
+            }
+            return
+        }
+        if (r !in 1..4) r = mineOnly(green, red, manias)
+        if (r !in 1..4) return
+        if (r != ring) anchor = phase(BossTracker.mine?.id, t) ?: anchor
+        ring = r
+        safe = ringBlocks(r, bx, bz)
+        lock = k
+        decided = k ?: decided
+        decidedAt = t
+    }
+
+    // own ring + any near boss at once
+    private fun colorFit(green: List<BlockPos>, red: List<BlockPos>, manias: List<BossTracker.Mania>, t: Long): Int {
+        fun away(m: BossTracker.Mania) = hypot(floor(m.feet.x) + 0.5 - bx, floor(m.feet.z) + 0.5 - bz)
+        val near = manias.filter { abs(it.feet.y - floorY) <= STOREY && away(it) < ARENA * 2 }.sortedBy { away(it) }.take(3)
+        if (near.isEmpty()) return -1
+        val got = HashMap<Long, Int>() // column -> 1 green, 2 red, 3 both
+        for (p in green) got.merge(key(p.x, p.z), 1, Int::or)
+        for (p in red) got.merge(key(p.x, p.z), 2, Int::or)
+        if (got.isEmpty()) return -1
+        painted += got.keys
+        val cx = doubleArrayOf(bx) + near.map { floor(it.feet.x) + 0.5 }
+        val cz = doubleArrayOf(bz) + near.map { floor(it.feet.z) + 0.5 }
+        fun bandIn(k: Long, i: Int): Int {
+            val d = dist(colX(k), colZ(k), cx[i], cz[i])
+            return if (d < ARENA) band(d) else -1
+        }
+        val kinds = HashMap<Int, Int>()
+        for ((k, v) in got) {
+            var p = v
+            for (i in cx.indices) p = p or ((bandIn(k, i) + 1) shl (2 + i * 3))
+            if (p shr 2 != 0) kinds.merge(p, 1, Int::plus)
+        }
+        if (kinds.isEmpty()) return -1
+        val cover = DoubleArray(cx.size) { i ->
+            val f = painted.filter { bandIn(it, i) >= 0 }
+            f.count { it in got }.toDouble() / maxOf(1, f.size)
+        }
+        if (cover[0] < COVER) return -1
+        val opts = List(cx.size) { i -> // 0 none, 1..4 opening, 5..8 resend (green only)
+            when {
+                i == 0 -> (0..4).toList()
+                cover[i] >= COVER -> (0..8).toList()
+                else -> listOf(0) + (5..8)
+            }
+        }
+        val score = IntArray(5) { Int.MAX_VALUE }
+        for (c in combos(opts)) {
+            if (c.all { it == 0 }) continue
+            var miss = 0
+            for ((p, n) in kinds) {
+                var want = 0
+                for (i in c.indices) want = want or paints(((p shr (2 + i * 3)) and 7) - 1, c[i])
+                if (want != (p and 3)) miss += n
+            }
+            if (miss < score[c[0]]) score[c[0]] = miss
+        }
+        val byR = (1..4).sortedBy { score[it] }
+        if (score[byR[0]] > MISS * kinds.values.sum()) return -1
+        val my = phase(BossTracker.mine?.id, t)
+        val k = cycleOf(t)
+        val due = my != null && k != null && slot(my).first == 0 && k > (lock ?: Long.MIN_VALUE)
+        if (score[0] <= score[byR[0]] && !due) return -1 // timing decides here
+        if (score[byR[1]] == score[byR[0]]) return UNSURE
+        return byR[0]
+    }
+
+    private fun paints(b: Int, o: Int) = when {
+        b < 0 || o == 0 -> 0
+        o <= 4 -> if (b == o) 1 else 2
+        else -> if (b == o - 4) 1 else 0
+    }
+
+    private fun mineOnly(green: List<BlockPos>, red: List<BlockPos>, manias: List<BossTracker.Mania>): Int {
+        val cen = manias.filter { abs(it.feet.y - floorY) <= STOREY }.map { floor(it.feet.x) + 0.5 to floor(it.feet.z) + 0.5 }
+        if (cen.isEmpty()) return -1
+        fun only(p: BlockPos) = own(p.y) && dist(p.x, p.z, bx, bz) < ARENA &&
+                cen.all { (ox, oz) -> dist(p.x, p.z, ox, oz) >= ARENA }
+        val gb = green.filter { only(it) }.map { band(dist(it.x, it.z, bx, bz)) }.toSet()
+        val rb = red.filter { only(it) }.map { band(dist(it.x, it.z, bx, bz)) }.toSet()
+        if (gb.isEmpty() && rb.isEmpty()) return -1
+        return (1..4).filter { r -> gb.all { it == r } && r !in rb }.singleOrNull() ?: -1
+    }
+
+    private fun cycleOf(t: Long): Long? =
+        phase(BossTracker.mine?.id, t)?.let { Math.floorDiv(it - SLOTS[0] + (CYCLE_MS - SLOTS[2]) / 2, CYCLE_MS) }
+
+    private fun hide() {
+        val now = System.currentTimeMillis()
+        val p = phase(BossTracker.mine?.id, now) ?: return
+        val k = cycleOf(now) ?: return
+        if (k > decided && p - SLOTS[0] - k * CYCLE_MS > HIDE_MS && repaintAt > decidedAt && safe.isNotEmpty()) safe = emptyList()
+    }
+
+    private fun repainted(green: List<BlockPos>, red: List<BlockPos>): Boolean {
+        if (red.isEmpty()) return false
+        val now = (green + red).mapTo(HashSet()) { key(it.x, it.z) }
+        val mine = floorOf.keys.filter { dist(colX(it), colZ(it), bx, bz) < ARENA }
+        return mine.isNotEmpty() && mine.count { it in now }.toDouble() / mine.size >= COVER
     }
 
     private fun whose(cells: List<BlockPos>, t: Long, manias: List<BossTracker.Mania>): Int {
         if (manias.isEmpty()) return 0
-        val myEnd = end(BossTracker.mine?.id) ?: return 0
-        val (ms, dm) = slot(t, myEnd)
+        val my = phase(BossTracker.mine?.id, t) ?: return 0
+        val (ms, dm) = slot(my)
         val hits = manias.filter { fits(cells, it) }
-            .mapNotNull { m -> end(m.id)?.let { slot(t, it) }?.takeIf { it.first >= 0 }?.let { Triple(m, it.first, it.second) } }
+            .mapNotNull { m -> phase(m.id, t)?.let { slot(it) }?.takeIf { it.first >= 0 }?.let { Triple(m, it.first, it.second) } }
         if (hits.isEmpty()) return if (ms >= 0) 1 else 0
         if (ms < 0 || hits.minOf { it.third } + NEAR_MS < dm) {
             learn(cells, hits)
             return -1
         }
-        val here = cells.filter { abs(it.y - floorY) <= STOREY && dist(it.x, it.z, bx, bz) < ARENA }
+        val here = cells.filter { own(it.y) && dist(it.x, it.z, bx, bz) < ARENA }
         if (here.size < MIN_CELLS) return -1
         val (b, share) = purest(here, bx, bz)
         if (b !in 1..4 || share < PURE) return -1
@@ -244,13 +419,13 @@ object ManiaHelper {
         if (dm + NEAR_MS < hits.minOf { it.third }) return 1
         if (hits.all { it.second == 0 }) return 0
         if (hits.none { it.second != 0 && held[it.first.id] == b }) return 1
-        val key = ((t - (myEnd - FIRST_MS) - SLOTS[0]).toDouble() / CYCLE_MS).roundToLong() * 8 + b
+        val key = ((my - SLOTS[0]).toDouble() / CYCLE_MS).roundToLong() * 8 + b
         twice[key] = (twice[key] ?: 0) + 1
         return if (twice.getValue(key) >= 2) 1 else -1
     }
 
-    private fun slot(t: Long, end: Long): Pair<Int, Long> {
-        val x = (t - end + FIRST_MS).mod(CYCLE_MS)
+    private fun slot(p: Long): Pair<Int, Long> {
+        val x = p.mod(CYCLE_MS)
         var best = -1
         var off = Long.MAX_VALUE
         for (i in SLOTS.indices) {
@@ -263,28 +438,37 @@ object ManiaHelper {
         return (if (off <= SLOT_MS) best else -1) to off
     }
 
-    private fun end(id: Int?): Long? = id?.let { ends[it] }?.takeIf { it.isNotEmpty() }?.sorted()?.let { it[it.size / 2] }
-
     private fun fits(cells: List<BlockPos>, m: BossTracker.Mania): Boolean {
         val cx = floor(m.feet.x) + 0.5
         val cz = floor(m.feet.z) + 0.5
-        val c = cells.filter { abs(it.y - m.feet.y) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
+        val c = cells.filter { own(it.y) && abs(it.y - m.feet.y) <= STOREY && dist(it.x, it.z, cx, cz) < ARENA }
         return c.size >= MIN_CELLS && purest(c, cx, cz).second >= PURE
     }
 
     private fun unmix(cells: List<BlockPos>, cx: Double, cz: Double, manias: List<BossTracker.Mania>): Int {
-        for (m in manias) {
-            val ox = floor(m.feet.x) + 0.5
-            val oz = floor(m.feet.z) + 0.5
-            val pool = cells.filter { abs(it.y - floorY) <= STOREY && (dist(it.x, it.z, cx, cz) < ARENA || dist(it.x, it.z, ox, oz) < ARENA) }
-            if (pool.size < MIN_CELLS) continue
-            val byR = (1..4).map { r ->
-                r to (1..4).maxOf { o -> pool.count { band(dist(it.x, it.z, cx, cz)) == r || band(dist(it.x, it.z, ox, oz)) == o }.toDouble() / pool.size }
-            }.sortedByDescending { it.second }
-            if (byR[0].second >= 0.9 && byR[0].second - byR[1].second >= 0.1) return byR[0].first
+        val near = manias.take(3)
+        if (near.isEmpty()) return -1
+        val cen = near.map { floor(it.feet.x) + 0.5 to floor(it.feet.z) + 0.5 }
+        val pool = cells.filter { p -> own(p.y) && (dist(p.x, p.z, cx, cz) < ARENA || cen.any { (ox, oz) -> dist(p.x, p.z, ox, oz) < ARENA }) }
+        if (pool.size < MIN_CELLS) return -1
+        val mine = pool.map { band(dist(it.x, it.z, cx, cz)) }
+        val theirs = cen.map { (ox, oz) -> pool.map { band(dist(it.x, it.z, ox, oz)) } }
+        val best = DoubleArray(5) { -1.0 }
+        for (c in combos(List(near.size) { (1..4).toList() })) {
+            val covered = BooleanArray(pool.size) { j -> theirs.indices.any { theirs[it][j] == c[it] } }
+            for (r in 1..4) {
+                val s = pool.indices.count { mine[it] == r || covered[it] }.toDouble() / pool.size
+                if (s > best[r]) best[r] = s
+            }
         }
-        return -1
+        val byR = (1..4).sortedByDescending { best[it] }
+        return if (best[byR[0]] >= 0.9 && best[byR[0]] - best[byR[1]] >= 0.1) byR[0] else -1
     }
+
+    // every pick
+    // one from each list
+    private fun combos(opts: List<List<Int>>): List<IntArray> =
+        opts.fold(listOf(IntArray(0))) { acc, o -> acc.flatMap { a -> o.map { a + it } } }
 
     // remembers which ring another mania is holding
     private fun learn(cells: List<BlockPos>, hits: List<Triple<BossTracker.Mania, Int, Long>>) {
@@ -310,7 +494,7 @@ object ManiaHelper {
     }
 
     private fun walkable(lvl: ClientLevel): Set<BlockPos> {
-        if (floorOf.size == walkFrom) return walk // the floor didn't grow, same answer
+        if (floorOf.size == walkFrom) return walk
         walkFrom = floorOf.size
         val seen = HashSet<BlockPos>()
         val queue = ArrayDeque<BlockPos>()

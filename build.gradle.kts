@@ -48,6 +48,7 @@ dependencies {
 	localRuntime("me.djtheredstoner:DevAuth-fabric:1.2.2")
 
 	compileOnly("net.hypixel:mod-api:1.0.3")
+	compileOnly("maven.modrinth:modmenu:21.0.2")
 	localRuntime("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
 }
 

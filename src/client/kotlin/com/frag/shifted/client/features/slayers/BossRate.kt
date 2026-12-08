@@ -6,16 +6,14 @@ import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
-import kotlin.math.roundToInt
 
-// counts slayer kills from chat and the sidebar
+// counts slayer kills from chat and quest info from the sidebar
 object BossRate {
 
     // chat text \\
     private val STARTED = Regex("""^\s*SLAYER QUEST STARTED!""", RegexOption.MULTILINE)
     private val COMPLETE = Regex("""^\s*SLAYER QUEST COMPLETE!""", RegexOption.MULTILINE)
     private val LEVEL = Regex("""^\s*(\w+) Slayer LVL \d+""", RegexOption.MULTILINE)
-    private val COCOON = Regex("""^\s*YOU COCOONED YOUR SLAYER BOSS""", RegexOption.MULTILINE)
     private val CANCELLED = Regex("""^\s*(Your Slayer Quest has been cancelled!|SLAYER QUEST FAILED!)""", RegexOption.MULTILINE)
     private val ROMAN = Regex("^[IVX]+$")
     private val AREA = Regex("""^\S (.+)$""")
@@ -24,8 +22,9 @@ object BossRate {
     private const val OFFLINE_MS = 5 * 3_600_000L // offline this long = start over
     private const val AFK_MS = 8 * 3_600_000L // no kill this long = that session resets
     private const val SAVE_MS = 60_000L
-    private const val COCOON_MS = 30_000L // don't count cocooned bosses twice
     private const val SHOW_MS = 10_000L
+    private const val BREAK = 3 // a boss taking 3x longer than normal = break
+    private const val MIN_CYCLE_MS = 60_000L // count a boss as at least 1 min, so fast kills don't turn every short wait into a break
 
     var lastType: Slayer? = null
         private set
@@ -45,7 +44,6 @@ object BossRate {
     private var lastSave = 0L
     private var pending = false
     private var questStart = 0L
-    private var cocoonKill = 0L  // the boss ofc can die in its cocoon too
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
@@ -65,7 +63,6 @@ object BossRate {
         pending = false
         tier = null
         lastKillAt = 0L
-        cocoonKill = 0L
     }
 
     // counting \\
@@ -74,21 +71,12 @@ object BossRate {
         if (CANCELLED.containsMatchIn(text)) {
             questStart = 0L
             pending = false
-            cocoonKill = 0L
-        }
-        if (COCOON.containsMatchIn(text)) lastType?.let {
-            countKill(it)
-            cocoonKill = System.currentTimeMillis()
         }
         if (COMPLETE.containsMatchIn(text)) pending = true
         val level = LEVEL.find(text)
         if (pending && level != null) {
             pending = false
             val type = Slayer.fromChat(level.groupValues[1]) ?: return
-            if (System.currentTimeMillis() - cocoonKill < COCOON_MS) {
-                cocoonKill = 0L
-                return
-            }
             countKill(type)
         }
     }
@@ -103,6 +91,7 @@ object BossRate {
                 }
             }
         }
+        if (s.kills > 0 || s.startKnown) cut(s, s.activeMs - s.killMs)
         s.kills++
         s.killMs = s.activeMs
         s.lastKill = now
@@ -110,6 +99,16 @@ object BossRate {
         lastKillAt = now
         ConfManager.saveAccount()
     }
+
+    // break ? take it out of the boss time
+    private fun cut(s: SlayerSession, cycle: Long) {
+        val usual = usual(s)
+        if (usual != null && cycle > BREAK * usual) s.activeMs -= cycle - usual
+        s.cycles += cycle
+        if (s.cycles.size > 20) s.cycles.removeAt(0)
+    }
+
+    private fun usual(s: SlayerSession) = s.cycles.sorted().getOrNull(s.cycles.size / 2)?.coerceAtLeast(MIN_CYCLE_MS)
 
     private fun clock() {
         val acc = ConfManager.account
@@ -154,13 +153,16 @@ object BossRate {
         return s.activeMs + if (Location.onHypixel()) gap.coerceIn(0L, 5_000L) else 0L
     }
 
+    // break ? then don't count time
+    fun paused(s: SlayerSession) = usual(s)?.let { liveMs(s) - s.killMs > BREAK * it } ?: false
+
     // bosses per hour
-    fun perHour(s: SlayerSession): Int? {
+    fun perHour(s: SlayerSession): Double? {
         val n = if (s.startKnown) s.kills else s.kills - 1
         if (n < 1 || s.killMs <= 0L) return null
         val since = liveMs(s) - s.killMs
         val grace = 2 * s.killMs / n
-        val ms = if (since <= grace) s.killMs else s.killMs + since - grace
-        return (n * 3_600_000.0 / ms).roundToInt()
+        val ms = if (since <= grace || paused(s)) s.killMs else s.killMs + since - grace
+        return n * 3_600_000.0 / ms
     }
 }

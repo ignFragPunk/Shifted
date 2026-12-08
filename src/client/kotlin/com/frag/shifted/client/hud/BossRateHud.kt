@@ -9,6 +9,7 @@ import com.frag.shifted.client.utils.Time
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.RenderPipelines
+import java.util.Locale
 
 object BossRateHud : ShiftedHud {
     private val PLACEHOLDER_ICON = Shifted.id("textures/gui/icons/slayer/revenant.png")
@@ -17,7 +18,7 @@ object BossRateHud : ShiftedHud {
     private val font get() = Minecraft.getInstance().font
     private val cfg get() = ConfManager.config.slayers
 
-    // hud
+    // hud \\
     override val name = "Bosses per hour"
     override var posX: Float
         get() = cfg.hudX
@@ -41,11 +42,13 @@ object BossRateHud : ShiftedHud {
         val s = BossRate.session(type) ?: return listOf(name to Theme.ACCENT,
             (if (BossRate.startSeen) "  1 kill for /h" else "  2 kills for /h") to Theme.HINT)
         val rate = BossRate.perHour(s)
+        val paused = BossRate.paused(s)
         return listOfNotNull(
             name to Theme.ACCENT,
-            if (rate != null) "  $rate/h" to Theme.TEXT else "  1 more kill for /h" to Theme.HINT,
+            if (rate != null) "  ${"%.1f".format(Locale.ROOT, rate)}/h" to Theme.TEXT else "  1 more kill for /h" to Theme.HINT,
+            if (paused) "  paused" to Theme.HINT else null,
             if (!BossRate.questActive) "  no quest" to Theme.HINT else null,
-            "  ${s.kills} ${if (s.kills == 1) "kill" else "kills"} · ${Time.short(BossRate.liveMs(s))}" to Theme.HINT,
+            "  ${s.kills} ${if (s.kills == 1) "kill" else "kills"} · ${Time.short(if (paused) s.killMs else BossRate.liveMs(s))}" to Theme.HINT,
         )
     }
 

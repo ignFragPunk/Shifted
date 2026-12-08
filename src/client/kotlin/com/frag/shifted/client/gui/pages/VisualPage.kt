@@ -7,6 +7,7 @@ import com.frag.shifted.client.gui.widgets.ColorPicker
 import com.frag.shifted.client.gui.widgets.PageBtn
 import com.frag.shifted.client.gui.widgets.Segmented
 import com.frag.shifted.client.gui.widgets.TextField
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -124,7 +125,7 @@ class VisualPage : Page {
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        if (to.focused && event.key() == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN) {
+        if (to.focused && event.key() == InputConstants.KEY_RETURN) {
             addRename()
             return true
         }

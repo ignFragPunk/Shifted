@@ -47,15 +47,13 @@ object DropChance {
     }
 
     private fun suffix(lo: Double, hi: Double, mf: Double, note: String?): Component {
-        val out = Component.literal(" | ").withStyle(ChatFormatting.DARK_GRAY)
+        val out = Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY)
         if (lo == hi) {
-            out.append(Component.literal(pct(lo)).withStyle(ChatFormatting.WHITE))
-            out.append(Component.literal(" (${oneIn(lo)})").withStyle(ChatFormatting.GRAY))
+            out.append(Component.literal(oneIn(lo)).withStyle(ChatFormatting.WHITE))
             if (mf > 0) {
                 val eff = (lo * (1 + mf / 100)).coerceAtMost(100.0) // hypixel: chance × (1 + MF / 100)
                 out.append(Component.literal(" → ").withStyle(ChatFormatting.DARK_GRAY))
-                out.append(Component.literal(pct(eff)).withStyle(ChatFormatting.GREEN))
-                out.append(Component.literal(" (${oneIn(eff)})").withStyle(ChatFormatting.GRAY))
+                out.append(Component.literal(oneIn(eff)).withStyle(ChatFormatting.GREEN))
             }
         } else {
             out.append(Component.literal("${pct(lo)} – ${pct(hi)}").withStyle(ChatFormatting.WHITE))

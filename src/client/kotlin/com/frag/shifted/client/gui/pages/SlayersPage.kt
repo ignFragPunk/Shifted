@@ -8,7 +8,7 @@ import com.frag.shifted.client.gui.widgets.Segmented
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
-// bosses per hour hud and its reset, spawn notification, inventory lock
+// bosses per hour hud and its reset, spawn notification, inventory lock, sven highlight, click before swap
 class SlayersPage : Page {
     private val slayers get() = ConfManager.config.slayers
 
@@ -27,7 +27,10 @@ class SlayersPage : Page {
     private val svenTitle = "Sven T5 possession highlight"
     private val sven = Segmented(listOf("Off", "On"), if (slayers.svenHighlight) 1 else 0) { i -> slayers.svenHighlight = i == 1 }.apply { w = 100 }
 
-    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle)
+    private val orderTitle = "Click swap order fix" // "Click before swap" -> "Click swap order fix"
+    private val order = Segmented(listOf("Off", "On"), if (slayers.clickOrder) 1 else 0) { i -> slayers.clickOrder = i == 1 }.apply { w = 100 }
+
+    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle, orderTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -62,9 +65,15 @@ class SlayersPage : Page {
         sven.y = r5.ctrlY
         sven.draw(ctx, font, mouseX, mouseY, dt)
 
-        return r5.bottom + 14
+        val r6 = Rows.option(ctx, font, left, right, r5.bottom + 14, orderTitle,
+            "if you click and swap in the same tick, mc swaps first and your click uses the new item (vanilla bug MC-28289). this keeps the click on the item you clicked with and swaps 1 tick later. §c⚠ use at your own risk", order.w, order.h)
+        order.x = r6.ctrlX
+        order.y = r6.ctrlY
+        order.draw(ctx, font, mouseX, mouseY, dt)
+
+        return r6.bottom + 14
     }
 
     override fun click(mx: Double, my: Double): Boolean =
-        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my) || sven.click(mx, my)
+        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my) || sven.click(mx, my) || order.click(mx, my)
 }

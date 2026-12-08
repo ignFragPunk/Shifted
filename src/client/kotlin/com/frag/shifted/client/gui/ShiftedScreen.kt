@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 // the /shifted gui
-class ShiftedScreen : Screen(Component.literal("Shifted")) {
+class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.literal("Shifted")) {
 
     private companion object {
         const val PAD = 40
@@ -115,7 +115,7 @@ class ShiftedScreen : Screen(Component.literal("Shifted")) {
     override fun onClose() {
         ColorPicker.close()
         ConfManager.save()
-        super.onClose()
+        minecraft.gui.setScreen(parent)
     }
 
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
