@@ -18,6 +18,8 @@ object DropChance {
     private val RARITY = Regex("""^(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC)\s+""")
     private val LAST_COLOR = Regex("§([0-9a-f])[^§]*$")
 
+    private const val SHARE_CUT = 0.2 // 1/5 chance for loot share
+
     private val CHAT_RGB = intArrayOf(
         0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
         0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
@@ -41,10 +43,11 @@ object DropChance {
         sources.filter { it.count == count }.let { if (it.isNotEmpty() && count > 1) sources = it }
         val chances = sources.map { it.chance }.distinct()
         if (chances.isEmpty() || chances.min() >= 100.0) return shown
-        return shown.copy().append(suffix(chances.min(), chances.max(), mf, sources))
+        val cut = if (DropSource.lootShared()) SHARE_CUT else 1.0
+        return shown.copy().append(suffix(chances.min() * cut, chances.max() * cut, mf, sources, cut))
     }
 
-    private fun suffix(lo: Double, hi: Double, mf: Double, sources: List<DropData.Source>): Component {
+    private fun suffix(lo: Double, hi: Double, mf: Double, sources: List<DropData.Source>, cut: Double): Component {
         val out = Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY)
         if (lo == hi) {
             out.append(Component.literal(oneIn(lo)).withStyle(ChatFormatting.WHITE))
@@ -55,11 +58,12 @@ object DropChance {
             }
         } else {
             val list = sources.sortedBy { it.chance }
-            val text = list.take(3).joinToString(" · ") { "${it.mob} ${oneIn(it.chance)}" }
+            val text = list.take(3).joinToString(" · ") { "${it.mob} ${oneIn(it.chance * cut)}" }
             out.append(Component.literal(text).withStyle(ChatFormatting.WHITE))
             if (list.size > 3) out.append(Component.literal(" · +${list.size - 3} more").withStyle(ChatFormatting.GRAY))
         }
         sources.firstNotNullOfOrNull { it.note }?.let { out.append(Component.literal(" $it").withStyle(ChatFormatting.GRAY)) }
+        if (cut < 1.0) out.append(Component.literal(" (loot share)").withStyle(ChatFormatting.GRAY))
         return out
     }
 

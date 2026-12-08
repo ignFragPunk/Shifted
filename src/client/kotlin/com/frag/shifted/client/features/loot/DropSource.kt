@@ -92,7 +92,8 @@ object DropSource {
             if (around.isNotEmpty()) return around
         }
         shared(now)?.let { boss ->
-            val match = all.filter { same(it.mob, boss) }.ifEmpty { all.filter { sameSlayer(it.mob, boss) } }
+            var match = all.filter { same(it.mob, boss) }.ifEmpty { all.filter { sameSlayer(it.mob, boss) } }
+            if (owners[sharedFrom]?.mob == "Sven Packmaster") match = match.filter { !it.mob.endsWith(" V") }.ifEmpty { match }
             if (match.isNotEmpty()) return match
         }
         for (hint in hints(now)) {
@@ -115,6 +116,8 @@ object DropSource {
         if (now - sharedAt > SHARE_MS) return null
         return owners[sharedFrom]?.mob ?: BossRate.lastType?.boardNames?.first()
     }
+
+    fun lootShared() = System.currentTimeMillis() - sharedAt <= SHARE_MS
 
     private fun findOwners() {
         val level = Minecraft.getInstance().level ?: return
