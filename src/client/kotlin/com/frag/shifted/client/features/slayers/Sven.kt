@@ -9,6 +9,8 @@ import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.animal.wolf.Wolf
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.level.ClipContext
+import net.minecraft.world.phys.HitResult
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -34,15 +36,16 @@ object Sven {
     private var boss = -1
     private var maxHp = 0f
     private var hidden = -1
+    private var seen = false // the chief it hid in is in own sight
     private var away = 0
     private var bossAt = 0L
     private val lastId = IntArray(8) { -1 }
     private val lastD = DoubleArray(8)
 
     // glow \\
-    fun glowing(id: Int) = hidden != -1 && id == hidden
+    fun glowing(id: Int) = seen && id == hidden
     fun glowColor(id: Int) = if (glowing(id)) GLOW else -1
-    fun resetGlow(id: Int) = id != hidden && (id in pack || (boss != -1 && id == boss)) // thank you hypixel for adding unnecessary stuff, ts is a bs
+    fun resetGlow(id: Int) = !glowing(id) && (id in pack || (boss != -1 && id == boss)) // thank you hypixel for adding unnecessary stuff, ts is a bs
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
@@ -70,6 +73,7 @@ object Sven {
             return
         }
         track(lvl, b)
+        seen = hidden != -1 && inSight(lvl, me, hidden)
     }
 
     private fun reset() {
@@ -77,6 +81,7 @@ object Sven {
         boss = -1
         maxHp = 0f
         hidden = -1
+        seen = false
         bossAt = 0L
         away = 0
         lastId.fill(-1)
@@ -155,6 +160,13 @@ object Sven {
             away = if (d > LEAVE) away + 1 else 0
             if (away >= 10) hidden = -1
         }
+    }
+
+    // nothing between own camera and the chief ? it glows, else no glow through walls
+    private fun inSight(lvl: ClientLevel, me: Entity, id: Int): Boolean {
+        val w = lvl.getEntity(id) ?: return false
+        val cam = Minecraft.getInstance().gameRenderer.mainCamera().position()
+        return lvl.clip(ClipContext(cam, w.boundingBox.center, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, me)).type == HitResult.Type.MISS
     }
 
     private fun sq(v: Double) = v * v

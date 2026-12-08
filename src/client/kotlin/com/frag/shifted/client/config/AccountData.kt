@@ -13,4 +13,5 @@ class SlayerSession {
     var activeMs = 0L
     var killMs = 0L
     var lastKill = 0L
+    var cycles = ArrayList<Long>()
 }

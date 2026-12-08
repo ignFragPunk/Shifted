@@ -24,8 +24,7 @@ object BossTracker {
     private val SPRING = Regex("""^BOOM (\d+(?:\.\d+)?)s$""") // spring tower
     private val ICHOR = Regex("""^(\d+(?:\.\d+)?)s$""") // thanks hypixel for making this shit hard to track
 
-    // timings and offsets
-
+    // timings and offsets \\
     private const val SAME_CAST_MS = 1000L
     private const val ICHOR_MS = 300L
     private const val ICHOR_EVERY = 14_000L

@@ -62,6 +62,8 @@ class Conf {
         var spawnAlert = true
         var lockMode = LockMode.OFF
         var svenHighlight = true
+        var clickOrder = false // fixes the f***ing vanilla bug where a click + hotbar switch on the same tick uses the click on the switched slot
+                               // died to ts 100 times ty mojang
     }
 
     class Items {

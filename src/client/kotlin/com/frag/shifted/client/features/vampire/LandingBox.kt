@@ -70,7 +70,7 @@ object LandingBox {
         val pos = BlockPos.MutableBlockPos()
         val bx = Mth.floor(x)
         val bz = Mth.floor(z)
-        val top = Mth.floor(fromY)
+        val top = Mth.floor(fromY) + 1 // + 1 for slab or staircase
         for (y in top downTo top - 8) {
             val shape = lvl.getBlockState(pos.set(bx, y, bz)).getCollisionShape(lvl, pos)
             if (shape.isEmpty) continue

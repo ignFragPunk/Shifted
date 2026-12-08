@@ -14,6 +14,7 @@ object DropSource {
     // text \\
     private val DUG = Regex("""^\s*(?:[A-Z][a-z]+(?: [A-Z][a-z]+)?! )?You dug out an? (.+?)!""")
     private val MOB = Regex("""^\[Lv\d+]\s+(.+?)\s+([\d,.]+[kKmMbB]?)/[\d,.]+[kKmMbB]?❤""")
+    private val LYNX = Regex("""\b(?:Bagheera|Azrael)\b""")
 
     private const val RECENT_MS = 90_000L
     private const val KILL_MS = 3_000L
@@ -105,5 +106,5 @@ object DropSource {
 
     private fun mobTag(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.let { MOB.find(it) }
 
-    private fun nameOf(m: MatchResult) = m.groupValues[1].trimStart { c -> !c.isLetter() }
+    private fun nameOf(m: MatchResult) = m.groupValues[1].trimStart { c -> !c.isLetter() }.replace(LYNX, "Siamese Lynx")
 }

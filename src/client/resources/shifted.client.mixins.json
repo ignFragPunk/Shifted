@@ -12,7 +12,10 @@
     "ScreenLockMixin",
     "BlockUpdateMixin",
     "ArmorStandOutlineMixin",
-    "NauseaMixin"
+    "NauseaMixin",
+    "ClickOrderPressMixin",
+    "ClickOrderMixin",
+    "KeyMappingAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

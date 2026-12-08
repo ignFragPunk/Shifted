@@ -22,6 +22,12 @@
 				"value": "com.frag.shifted.client.ShiftedClient",
 				"adapter": "kotlin"
 			}
+		],
+		"modmenu": [
+			{
+				"value": "com.frag.shifted.client.compat.ModMenuCompat",
+				"adapter": "kotlin"
+			}
 		]
 	},
 	"mixins": [
