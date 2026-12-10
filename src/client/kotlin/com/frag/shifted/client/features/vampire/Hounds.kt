@@ -44,9 +44,11 @@ object Hounds {
 
     fun register() {
         ClientEntityEvents.ENTITY_LOAD.register { e, _ ->
-            if (e is Player && e.gameProfile.name().trim() == "Clotgoyle") onHound(e)
+            if (isHound(e)) onHound(e)
         }
     }
+
+    fun isHound(e: Entity) = e is Player && e.gameProfile.name().trim() == "Clotgoyle"
 
     fun newBoss() {
         trails.clear()

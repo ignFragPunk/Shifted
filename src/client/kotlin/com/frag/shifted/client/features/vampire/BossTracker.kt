@@ -26,7 +26,8 @@ object BossTracker {
 
     // timings and offsets \\
     private const val SAME_CAST_MS = 1000L
-    private const val ICHOR_MS = 300L
+    private const val ICHOR_TICKS = 2L // ichor spawns after 1 tick
+    private const val TRAIL_TICKS = 6L
     private const val ICHOR_EVERY = 14_000L
     private const val AFTER_MANIA = 2_400L
     private const val MANIA_MS = 25_700L
@@ -56,6 +57,8 @@ object BossTracker {
 
     private var level: ClientLevel? = null
     private var ticks = 0
+    private var serverTick = 0L
+    var bundled = false
 
     // entity ids \\
     private val owners = HashMap<Int, String>()
@@ -63,9 +66,10 @@ object BossTracker {
     private val healths = HashMap<Int, String>()
     private val barOf = HashMap<Int, Int>()
     private val healthOf = HashMap<Int, Int>()
+    private val ichorEnds = HashMap<Int, Long>() // when that specific tag timer ends
 
     // where and when each armorstand became visible
-    private class Spawn(val x: Double, val y: Double, val z: Double, val at: Long)
+    private class Spawn(val x: Double, val y: Double, val z: Double, val at: Long, val tick: Long)
     private val spawns = HashMap<Int, Spawn>()
 
     private var bodyId = -1 // boss's body
@@ -85,9 +89,10 @@ object BossTracker {
     private val ichors = HashMap<Int, Ichor>()
     private var ichorDue = 0L
     private var ichorBar = -1.0
-    private var ichorClaimed = 0L
     private val ichorCasts = ArrayList<Long>()
     private var ichorBoss = -1
+    private class Heart(val at: Long, val x: Double, val z: Double)
+    private val hearts = ArrayDeque<Heart>()
 
     // mania / stonewrath timing, for the ichor prediction
     private var maniaEnd = 0L
@@ -98,7 +103,7 @@ object BossTracker {
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
         ClientEntityEvents.ENTITY_LOAD.register { e, _ ->
-            if (e is ArmorStand) spawns[e.id] = Spawn(e.x, e.y, e.z, System.currentTimeMillis())
+            if (e is ArmorStand) spawns[e.id] = Spawn(e.x, e.y, e.z, System.currentTimeMillis(), serverTick)
         }
     }
 
@@ -123,6 +128,8 @@ object BossTracker {
             maniaBar = -1.0
             stonewrathAt = 0L
             stonewrathBar = -1.0
+            ichorDue = 0L
+            ichorBar = -1.0
             bodyId = -1
             Hounds.newBoss()
         }
@@ -135,8 +142,10 @@ object BossTracker {
         mine = raw?.let { withEntities(it) }
     }
 
+    fun owners(): Map<Int, String> = owners
+
     private fun forgetGone(lvl: ClientLevel) {
-        for (map in listOf(owners, bars, healths)) map.keys.removeIf { lvl.getEntity(it) == null }
+        for (map in listOf(owners, bars, healths, ichorEnds)) map.keys.removeIf { lvl.getEntity(it) == null }
         for (latch in listOf(barOf, healthOf)) latch.keys.removeIf { it !in owners }
         towers.keys.removeIf { lvl.getEntity(it) == null }
         ichors.keys.removeIf { lvl.getEntity(it) == null }
@@ -146,6 +155,7 @@ object BossTracker {
     private fun clear() {
         owners.clear()
         bars.clear()
+        ichorEnds.clear()
         barOf.clear()
         healthOf.clear()
         healths.clear()
@@ -156,7 +166,6 @@ object BossTracker {
         springStart = 0L
         ichors.clear()
         ichorDue = 0L
-        ichorClaimed = 0L
         ichorBar = -1.0
         ichorCasts.clear()
         ichorBoss = -1
@@ -169,14 +178,17 @@ object BossTracker {
     fun onName(id: Int, raw: String) {
         val text = raw.replace(Sidebar.COLOR, "").trim()
         owners.remove(id)
-        bars.remove(id)
+        val old = bars.remove(id)
         healths.remove(id)
         val owner = OWNER.matchEntire(text)
         val spring = SPRING.matchEntire(text)
         val ichor = ICHOR.matchEntire(text)
         when {
             owner != null -> owners[id] = owner.groupValues[1]
-            BAR.containsMatchIn(text) -> bars[id] = text
+            BAR.containsMatchIn(text) -> {
+                bars[id] = text
+                if (old != null && "ICHOR " in old && "ICHOR " !in text) ichorEnds[id] = serverTick
+            }
             spring != null -> {
                 val secs = spring.groupValues[1].toDouble()
                 val t = towers[id]
@@ -187,7 +199,7 @@ object BossTracker {
                 val secs = ichor.groupValues[1].toDouble()
                 val i = ichors[id]
                 if (i != null) i.left = secs
-                else spawns[id]?.let { ichors[id] = Ichor(it.x, it.y, it.z, it.at, secs) }
+                else spawns[id]?.let { ichors[id] = Ichor(it.x, it.y, it.z, it.tick, secs) }
             }
             '❤' in text -> healths[id] = text
         }
@@ -246,10 +258,15 @@ object BossTracker {
     // boss body \\
     private fun findBody(lvl: ClientLevel, tag: Entity) {
         if (lvl.getEntity(bodyId) != null) return // keep it while it exists, dying included
+        bodyId = bodyUnder(lvl, tag)?.id ?: -1
+    }
+
+    // body under nametag
+    fun bodyUnder(lvl: ClientLevel, tag: Entity): LivingEntity? {
         val me = Minecraft.getInstance().player
-        bodyId = lvl.entitiesForRendering()
+        return lvl.entitiesForRendering()
             .filter { it is LivingEntity && it !is ArmorStand && it !== me && abs(it.x - tag.x) < 0.8 && abs(it.z - tag.z) < 0.8 && tag.y - it.y in 0.5..4.0 }
-            .minByOrNull { d2(it, tag.x, tag.z) }?.id ?: -1
+            .minByOrNull { d2(it, tag.x, tag.z) } as? LivingEntity
     }
 
     fun atMyBoss(x: Double, y: Double, z: Double, within: Double): Boolean {
@@ -308,16 +325,45 @@ object BossTracker {
         stonewrathBar = sb ?: -1.0
         val bar = me.mechanics["ICHOR"]
         if (bar != null && ichorBar < 0) ichorCasts += now + (bar * 1000).toLong()
-        if (bar != null && bar != ichorBar) ichorDue = now + (bar * 1000).toLong()
         ichorBar = bar ?: -1.0
-        if (ichorDue == 0L || now - ichorClaimed < 5_000L) return
-        if (now < ichorDue + ICHOR_MS) return
+        barOf[me.id]?.let { ichorEnds.remove(it) }?.let { ichorDue = it }
+        if (ichorDue == 0L || serverTick < ichorDue + ICHOR_TICKS) return
         val tag = lvl.getEntity(me.id) ?: return
-        val best = ichors.values
-            .filter { !it.mine && abs(it.born - ichorDue) <= ICHOR_MS && d3(tag, it.x, it.y + ICHOR_DY, it.z) < 64.0 }
-            .minByOrNull { abs(it.born - ichorDue) } ?: return
+        val near = ichors.values.filter { !it.mine && it.born - ichorDue in 0L..ICHOR_TICKS && d3(tag, it.x, it.y + ICHOR_DY, it.z) < 64.0 }
+        val rival = ichorEnds.values.any { abs(it - ichorDue) <= ICHOR_TICKS } // another bar ended with ours
+        if ((near.size > 1 || rival) && near.any { serverTick < it.born + TRAIL_TICKS }) return
+        val best = near.singleOrNull()?.takeIf { !rival } ?: near.singleOrNull { trailOwner(lvl, it) == me.id } ?: return
         best.mine = true
-        ichorClaimed = now
+        ichorDue = 0L
+    }
+
+    fun onServerTick() {
+        serverTick++
+    }
+
+    fun onHeart(x: Double, z: Double) {
+        hearts.addLast(Heart(serverTick, x, z))
+        while (serverTick - hearts.first().at > 40L) hearts.removeFirst()
+    }
+
+    // the boss an ichor's heart trail runs to
+    private fun trailOwner(lvl: ClientLevel, i: Ichor): Int? {
+        val near = owners.keys.mapNotNull { id -> lvl.getEntity(id)?.takeIf { d3(it, i.x, i.y + ICHOR_DY, i.z) < 64.0 }?.let { id to trail(i, it) } }
+        val top = near.maxOfOrNull { it.second } ?: return null
+        return near.singleOrNull { it.second == top }?.takeIf { top > 0 }?.first
+    }
+
+    // hearts leaving the ichor towards the boss
+    private fun trail(i: Ichor, boss: Entity): Int {
+        val bx = boss.x - i.x
+        val bz = boss.z - i.z
+        val len = sqrt(bx * bx + bz * bz)
+        return hearts.count {
+            val hx = it.x - i.x
+            val hz = it.z - i.z
+            val d = sqrt(hx * hx + hz * hz)
+            it.at - i.born in 0L..TRAIL_TICKS && d in 0.2..1.0 && hx * bx + hz * bz > 0.99 * d * len
+        }
     }
 
     fun nextIchor(): IchorGuess? {

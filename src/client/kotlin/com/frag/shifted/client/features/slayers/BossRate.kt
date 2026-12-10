@@ -17,6 +17,7 @@ object BossRate {
     private val CANCELLED = Regex("""^\s*(Your Slayer Quest has been cancelled!|SLAYER QUEST FAILED!)""", RegexOption.MULTILINE)
     private val ROMAN = Regex("^[IVX]+$")
     private val AREA = Regex("""^\S (.+)$""")
+    private val REBOOT = Regex("""^\s*\[Important] This server will restart soon""", RegexOption.MULTILINE)
 
     // timings \\
     private const val OFFLINE_MS = 5 * 3_600_000L // offline this long = start over
@@ -44,6 +45,8 @@ object BossRate {
     private var lastSave = 0L
     private var pending = false
     private var questStart = 0L
+    private var rebooted = false
+    private var away = false
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
@@ -67,6 +70,7 @@ object BossRate {
 
     // counting \\
     private fun onChat(text: String) {
+        if (REBOOT.containsMatchIn(text) && atBossSpot()) rebooted = true
         if (STARTED.containsMatchIn(text)) questStart = System.currentTimeMillis()
         if (CANCELLED.containsMatchIn(text)) {
             questStart = 0L
@@ -116,7 +120,12 @@ object BossRate {
         if (acc.lastOnline > 0L && now - acc.lastOnline > OFFLINE_MS) sessions.clear()
         sessions.values.removeIf { now - it.lastKill > AFK_MS }
         val dt = if (acc.lastOnline > 0L) (now - acc.lastOnline).coerceIn(0L, 5_000L) else 0L
-        lastType?.let { session(it) }?.let { it.activeMs += dt }
+        if (rebooted && !atBossSpot()) away = true
+        else if (away) {
+            rebooted = false
+            away = false
+        }
+        lastType?.let { session(it) }?.let { if (!away) it.activeMs += dt }
         acc.lastOnline = now
         if (now - lastSave > SAVE_MS) {
             lastSave = now
@@ -139,13 +148,15 @@ object BossRate {
         }
     }
 
+    private fun atBossSpot() = lastType?.areas?.any { it in areas } == true
+
     private fun key(type: Slayer) = type.name + (tier?.let { "_$it" } ?: "")
 
     fun session(type: Slayer) = sessions[key(type)]
 
     fun showHud(): Boolean {
-        val type = lastType ?: return false
-        return type.areas.any { it in areas } || bossAlive || System.currentTimeMillis() - lastKillAt < SHOW_MS
+        if (lastType == null) return false
+        return atBossSpot() || bossAlive || System.currentTimeMillis() - lastKillAt < SHOW_MS
     }
 
     fun liveMs(s: SlayerSession): Long {

@@ -16,9 +16,7 @@ import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.state.level.CameraRenderState
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.decoration.ArmorStand
-import net.minecraft.world.level.ClipContext
 import net.minecraft.world.level.Level
-import net.minecraft.world.phys.HitResult
 import net.minecraft.world.phys.Vec3
 import org.joml.Matrix4f
 import org.joml.Vector3f
@@ -65,26 +63,15 @@ object Tracers {
 
     private fun refreshGlow() {
         glow.clear()
-        val mc = Minecraft.getInstance()
-        val lvl = mc.level ?: return
-        val player = mc.player ?: return
+        val lvl = Minecraft.getInstance().level ?: return
         if (!Location.onHypixel() || !Location.inRift()) return
-        val cam = mc.gameRenderer.mainCamera().position()
-        fun seen(p: Vec3) =
-            lvl.clip(ClipContext(cam, p, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player)).type == HitResult.Type.MISS
 
-        if (on("ICHOR")) for (e in BossTracker.ownIchors()) {
-            val s = ichorSkull(lvl, e)
-            if (seen(s.position().add(0.0, SKULL_MID, 0.0))) glow[s.id] = LandingBox.color("ICHOR") and 0xFFFFFF
-        }
-        if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) {
-            if (seen(e.position().add(0.0, HOUND_MID, 0.0))) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
-        }
+        if (on("ICHOR")) for (e in BossTracker.ownIchors()) glow[ichorSkull(lvl, e).id] = LandingBox.color("ICHOR") and 0xFFFFFF
+        if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
         if (on("KILLER SPRING")) for (top in BossTracker.ownSprings()) {
             for (id in top.id - 6 until top.id) {
                 val s = lvl.getEntity(id) as? ArmorStand ?: continue
-                if (abs(s.x - top.x) >= 1.0 || abs(s.z - top.z) >= 1.0) continue
-                if (seen(s.position().add(0.0, SKULL_MID, 0.0))) glow[id] = LandingBox.color("KILLER SPRING") and 0xFFFFFF
+                if (abs(s.x - top.x) < 1.0 && abs(s.z - top.z) < 1.0) glow[id] = LandingBox.color("KILLER SPRING") and 0xFFFFFF
             }
         }
     }

@@ -9,6 +9,7 @@ import com.frag.shifted.client.features.vampire.Broadcast
 import com.frag.shifted.client.features.rift.CruxHelper
 import com.frag.shifted.client.features.loot.DropData
 import com.frag.shifted.client.features.loot.DropSource
+import com.frag.shifted.client.features.loot.LootShare
 import com.frag.shifted.client.features.vampire.Hounds
 import com.frag.shifted.client.features.visual.ItemRenamer
 import com.frag.shifted.client.features.vampire.LandingBox
@@ -19,6 +20,7 @@ import com.frag.shifted.client.features.vampire.Tracers
 import com.frag.shifted.client.features.rift.UbikReminder
 import com.frag.shifted.client.features.slayers.Sven
 import com.frag.shifted.client.hud.HudManager
+import com.frag.shifted.client.utils.DepthGlow
 import com.frag.shifted.client.utils.Location
 import net.fabricmc.api.ClientModInitializer
 
@@ -34,6 +36,7 @@ object ShiftedClient : ClientModInitializer {
 		Location.register()
 		ItemRenamer.register()
 		DropSource.register()
+		LootShare.register()
 		DropData.load()
 		BossTracker.register()
 		ManiaWarning.register()
@@ -41,6 +44,7 @@ object ShiftedClient : ClientModInitializer {
 		Hounds.register()
 		LandingBox.register()
 		Tracers.register()
+		DepthGlow.register()
 		Broadcast.register()
 		ManiaHelper.register()
 		CruxHelper.register()

@@ -1,6 +1,7 @@
 package com.frag.shifted.mixin;
 
 import com.frag.shifted.client.features.slayers.Sven;
+import com.frag.shifted.client.features.vampire.Hounds;
 import com.frag.shifted.client.features.vampire.Tracers;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,9 +14,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntityGlowMixin {
     @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
     private void shifted$glow(CallbackInfoReturnable<Boolean> cir) {
-        int id = ((Entity) (Object) this).getId();
+        Entity self = (Entity) (Object) this;
+        int id = self.getId();
         if (Tracers.INSTANCE.glowing(id) || Sven.INSTANCE.glowing(id)) cir.setReturnValue(true);
-        else if (Sven.INSTANCE.resetGlow(id)) cir.setReturnValue(false);
+        else if (Sven.INSTANCE.resetGlow(id) || Hounds.INSTANCE.isHound(self)) cir.setReturnValue(false); // hypixel's own glow on spawn and death
     }
 
     @Inject(method = "getTeamColor", at = @At("HEAD"), cancellable = true)

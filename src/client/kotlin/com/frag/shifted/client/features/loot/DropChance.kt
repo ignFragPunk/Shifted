@@ -32,22 +32,25 @@ object DropChance {
         var name = m.groupValues[1].trim().removeSurrounding("(", ")").trim()
         val count = COUNT.find(name)?.groupValues?.get(1)?.toInt() ?: 1
         name = name.replace(COUNT, "").replace(RARITY, "")
+        val color = colorOf(original, name)
+        name = DropData.book(name)
         val mf = m.groupValues[2].replace(",", "").toDoubleOrNull() ?: 0.0
 
         var items = DropData.find(name)
         if (items.isEmpty()) return shown
-        val color = colorOf(original, name)
         items.filter { it.color == color }.let { if (it.isNotEmpty()) items = it }
 
         var sources = items.flatMap { DropSource.of(it) }
         sources.filter { it.count == count }.let { if (it.isNotEmpty() && count > 1) sources = it }
+        val slayer = m.groupValues[1].trim().startsWith("(")
+        val share = if (slayer) LootShare.slayer(name, color, count) else LootShare.diana(sources)
         val chances = sources.map { it.chance }.distinct()
         if (chances.isEmpty() || chances.min() >= 100.0) return shown
-        val cut = if (DropSource.lootShared()) SHARE_CUT else 1.0
-        return shown.copy().append(suffix(chances.min() * cut, chances.max() * cut, mf, sources, cut))
+        val cut = if (share == LootShare.Share.SHARED) SHARE_CUT else 1.0
+        return shown.copy().append(suffix(chances.min() * cut, chances.max() * cut, mf, sources, cut, share))
     }
 
-    private fun suffix(lo: Double, hi: Double, mf: Double, sources: List<DropData.Source>, cut: Double): Component {
+    private fun suffix(lo: Double, hi: Double, mf: Double, sources: List<DropData.Source>, cut: Double, share: LootShare.Share): Component {
         val out = Component.literal(" ").withStyle(ChatFormatting.DARK_GRAY)
         if (lo == hi) {
             out.append(Component.literal(oneIn(lo)).withStyle(ChatFormatting.WHITE))
@@ -64,6 +67,10 @@ object DropChance {
         }
         sources.firstNotNullOfOrNull { it.note }?.let { out.append(Component.literal(" $it").withStyle(ChatFormatting.GRAY)) }
         if (cut < 1.0) out.append(Component.literal(" (loot share)").withStyle(ChatFormatting.GRAY))
+        if (share == LootShare.Share.EITHER) {
+            val ls = if (lo == hi) " ${oneIn(lo * SHARE_CUT)}" else ""
+            out.append(Component.literal(" (or loot share$ls)").withStyle(ChatFormatting.GRAY))
+        }
         return out
     }
 
@@ -72,14 +79,17 @@ object DropChance {
         var code = ""
         line.visit<Unit>({ style, piece ->
             if (code.isEmpty() && piece.contains(name)) {
-                val rgb = style.color?.value
-                val i = if (rgb == null) -1 else CHAT_RGB.indexOf(rgb)
-                code = if (i >= 0) i.toString(16) else ""
+                code = code(style)
                 if (code.isEmpty()) LAST_COLOR.find(piece.substringBefore(name))?.let { code = it.groupValues[1] }
             }
             Optional.empty()
         }, Style.EMPTY)
         return code
+    }
+
+    fun code(style: Style): String {
+        val i = style.color?.value?.let { CHAT_RGB.indexOf(it) } ?: -1
+        return if (i >= 0) i.toString(16) else ""
     }
 
     private fun oneIn(v: Double) = "1 in " + String.format(Locale.ROOT, "%,d", (100.0 / v).roundToLong())

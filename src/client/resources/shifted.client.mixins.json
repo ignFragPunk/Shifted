@@ -15,7 +15,15 @@
     "NauseaMixin",
     "ClickOrderPressMixin",
     "ClickOrderMixin",
-    "KeyMappingAccessor"
+    "KeyMappingAccessor",
+    "RenderTypeAccessor",
+    "RenderSetupAccessor",
+    "TextureBindingAccessor",
+    "GlowMarkMixin",
+    "ModelGlowMixin",
+    "ItemGlowMixin",
+    "ServerTickMixin",
+    "PingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
