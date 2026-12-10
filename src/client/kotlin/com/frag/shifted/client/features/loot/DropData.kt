@@ -16,6 +16,7 @@ object DropData {
     private val BOOK = Regex("""^([A-Z_]+);(\d+)$""")
 
     private var byName = mapOf<String, List<Item>>()
+    private var books = mapOf<String, String>()
     private var catchLines = mapOf<String, String>() // sea creature catch line -> its name
 
     fun load() {
@@ -24,11 +25,16 @@ object DropData {
                 ?: return Shifted.LOGGER.warn("drops.json is missing from the jar")
             val data = stream.reader(Charsets.UTF_8).use { Gson().fromJson(it, Data::class.java) }
             val map = HashMap<String, MutableList<Item>>()
+            val bare = HashMap<String, String>()
             for ((id, item) in data.items) {
                 map.getOrPut(key(item.name)) { mutableListOf() }.add(item)
-                bookName(id, item)?.let { map.getOrPut(key(it)) { mutableListOf() }.add(item) }
+                bookName(id, item)?.let {
+                    map.getOrPut(key(it)) { mutableListOf() }.add(item)
+                    bare[key(it.removePrefix("Enchanted Book (").removeSuffix(")"))] = it
+                }
             }
             byName = map
+            books = bare
             catchLines = data.seaCreatures
             Shifted.LOGGER.info("Drop chances loaded: {} items (NEU {})", data.items.size, data.neuCommit.take(7))
         } catch (e: Exception) {
@@ -49,10 +55,12 @@ object DropData {
 
     fun find(name: String): List<Item> = byName[key(name)] ?: emptyList()
 
+    fun book(name: String) = books[key(name)] ?: name
+
     fun seaCreature(line: String): String? = catchLines[line.trim()]
 
     // lower case, no colors, no leading symbols, single spaces
-    private fun key(name: String) = name.replace(Sidebar.COLOR, "")
+    fun key(name: String) = name.replace(Sidebar.COLOR, "")
         .trimStart { !it.isLetterOrDigit() && it != '[' && it != '(' }
         .split(' ').filter { it.isNotEmpty() }.joinToString(" ").lowercase()
 }

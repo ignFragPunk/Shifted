@@ -14,7 +14,7 @@ class Buffers(private val collector: SubmitNodeCollector) {
     companion object {
         val QUADS: RenderType by lazy {
             RenderType.create("shifted_quads",
-                RenderSetup.builder(RenderPipelines.DEBUG_QUADS).sortOnUpload()
+                RenderSetup.builder(RenderPipelines.DEBUG_QUADS).setOitPipelines(RenderPipelines.OIT_DEBUG_QUADS).sortOnUpload()
                     .setLayeringTransform(LayeringTransform.VIEW_OFFSET_Z_LAYERING).createRenderSetup())
         }
     }

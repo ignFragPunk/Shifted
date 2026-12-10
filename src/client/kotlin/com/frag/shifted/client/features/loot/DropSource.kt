@@ -26,7 +26,7 @@ object DropSource {
     private const val KILL_RANGE = 24.0
     private const val NEAR = 16.0
     private const val MAX_KILLS = 20
-    private const val SHARE_MS = 3_000L
+    private const val SHARE_MS = 5_000L
     private const val OWNER_MS = 600_000L
 
     private val LOOT_SHARE = Regex("""^LOOT SHARE!? You received loot for assisting (\w+)!""")
@@ -37,14 +37,14 @@ object DropSource {
     private class Kill(val name: String, val at: Long)
 
     private val kills = ArrayDeque<Kill>()
+    private val digs = ArrayDeque<Kill>()
     private var sea = ""
     private var seaAt = 0L
-    private var dug = ""
-    private var dugAt = 0L
     private class Boss(val mob: String, val at: Long)
     private val owners = HashMap<String, Boss>()
     private var sharedFrom = ""
-    private var sharedAt = 0L
+    var sharedAt = 0L
+        private set
     private var scan = 0
 
     fun register() {
@@ -61,8 +61,8 @@ object DropSource {
             seaAt = System.currentTimeMillis()
         }
         DUG.find(text)?.let {
-            dug = it.groupValues[1]
-            dugAt = System.currentTimeMillis()
+            digs.addLast(Kill(it.groupValues[1], System.currentTimeMillis()))
+            while (digs.size > MAX_KILLS) digs.removeFirst()
         }
         LOOT_SHARE.find(text)?.let {
             sharedFrom = it.groupValues[1]
@@ -109,7 +109,7 @@ object DropSource {
             add(slayer.boardNames.first() + (BossRate.tier?.let { " $it" } ?: ""))
         }
         if (now - seaAt < RECENT_MS) add(sea)
-        if (now - dugAt < RECENT_MS) add(dug)
+        digs.lastOrNull()?.let { if (now - it.at < RECENT_MS) add(it.name) }
     }
 
     private fun shared(now: Long): String? {
@@ -117,7 +117,10 @@ object DropSource {
         return owners[sharedFrom]?.mob ?: BossRate.lastType?.boardNames?.first()
     }
 
-    fun lootShared() = System.currentTimeMillis() - sharedAt <= SHARE_MS
+    fun dugRecently(mob: String): Boolean {
+        val now = System.currentTimeMillis()
+        return digs.any { now - it.at < RECENT_MS && same(mob, it.name) }
+    }
 
     private fun findOwners() {
         val level = Minecraft.getInstance().level ?: return

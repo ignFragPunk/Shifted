@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.oit.OitPipelineSet
 import net.minecraft.client.renderer.rendertype.LayeringTransform
 import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
@@ -44,8 +45,13 @@ object CruxHelper {
                 .withDepthStencilState(Optional.empty())
                 .build()
         )
+        val oit = RenderPipelines.register(
+            OitPipelineSet.builder("shifted_quads_on_top", RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET))
+                .withoutDepthTest()
+                .build()
+        )
         RenderType.create("shifted_quads_on_top",
-            RenderSetup.builder(pipeline).sortOnUpload().setLayeringTransform(LayeringTransform.NO_LAYERING).createRenderSetup())
+            RenderSetup.builder(pipeline).setOitPipelines(oit).sortOnUpload().setLayeringTransform(LayeringTransform.NO_LAYERING).createRenderSetup())
     }
 
     // state \\
