@@ -19,12 +19,15 @@ object Toasts {
     private const val H = 32
     private const val MIN_W = 110
     private const val MAX = 4
-    private const val BG = 0xE0101018.toInt()
+    private const val LINGER = 2000L
 
-    private class Toast(val title: String, val text: String, val ms: Long) {
+    private class Toast(val title: String, var parts: List<Pair<String, Int>>, var ms: Long, val key: String? = null) {
         val born = System.currentTimeMillis()
+        var seen = born
         var y = Float.NaN
         var leaving = false
+        var bar: Float? = null // hold toasts only, 0..1
+        var edge = Theme.HUD_ACCENT
     }
 
     private val list = ArrayList<Toast>()
@@ -32,13 +35,26 @@ object Toasts {
 
     fun show(title: String, text: String, ms: Long = 5000L, extra: SoundEvent? = null) {
         if (list.size >= MAX) list.removeAt(0)
-        list += Toast(title, text, ms)
+        list += Toast(title, listOf(text to Theme.HUD_TEXT), ms)
         play(SoundEvents.UI_TOAST_IN)
         extra?.let { play(it) }
     }
 
+    fun hold(key: String, title: String, parts: List<Pair<String, Int>>, bar: Float? = null, edge: Int = Theme.HUD_ACCENT) {
+        val t = list.firstOrNull { it.key == key && !it.leaving } ?: Toast(title, parts, LINGER, key).also {
+            if (list.size >= MAX) return
+            list += it
+            play(SoundEvents.UI_TOAST_IN)
+        }
+        t.parts = parts
+        t.bar = bar
+        t.edge = edge
+        t.seen = System.currentTimeMillis()
+    }
+
     fun draw(ctx: GuiGraphicsExtractor) {
         val now = System.currentTimeMillis()
+        for (t in list) if (t.key != null && !t.leaving) t.ms = t.seen - t.born + LINGER
         val dt = (now - last).coerceAtMost(100L) / 1000f
         last = now
         list.removeIf { now - it.born > it.ms + SLIDE * 2 }
@@ -53,15 +69,28 @@ object Toasts {
 
     private fun drawToast(ctx: GuiGraphicsExtractor, t: Toast, age: Long) {
         val font = Minecraft.getInstance().font
-        val w = maxOf(MIN_W, font.width(t.title), font.width(t.text)) + PAD * 2
+        val w = maxOf(MIN_W, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2
         val x = ctx.guiWidth() - EDGE - w + ((w + EDGE) * (1f - slideIn(t, age))).toInt()
         val y = t.y.toInt()
-        ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, Theme.OUTLINE)
-        ctx.fill(x, y, x + w, y + H, BG)
-        ctx.text(font, t.title, x + PAD, y + 6, Theme.ACCENT)
-        ctx.text(font, t.text, x + PAD, y + 17, Theme.TEXT)
+        ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, Theme.HUD_OUTLINE)
+        ctx.fill(x, y, x + w, y + H, Theme.hudBg(0xE0))
+        Fx.glass(ctx, x, y, x + w, y + H, 18)
+        ctx.fill(x, y, x + 2, y + H, t.edge)
+        ctx.text(font, t.title, x + PAD, y + 6, Theme.HUD_ACCENT)
+        var tx = x + PAD
+        for ((s, c) in t.parts) {
+            ctx.text(font, s, tx, y + 17, c)
+            tx += font.width(s)
+        }
+        val barW = w - PAD * 2
+        if (t.key != null) {
+            val f = t.bar ?: return
+            ctx.fill(x + PAD, y + H - 5, x + PAD + barW, y + H - 3, 0x30FFFFFF)
+            ctx.fill(x + PAD, y + H - 5, x + PAD + (barW * f).toInt(), y + H - 3, if (f >= 1f) Theme.READY else Theme.HUD_ACCENT)
+            return
+        }
         val left = 1f - (age - SLIDE).coerceIn(0L, t.ms) / t.ms.toFloat()
-        ctx.fill(x + PAD, y + H - 5, x + PAD + ((w - PAD * 2) * left).toInt(), y + H - 3, Theme.ACCENT)
+        ctx.fill(x + PAD, y + H - 5, x + PAD + (barW * left).toInt(), y + H - 3, Theme.HUD_ACCENT)
     }
 
     private fun slideIn(t: Toast, age: Long): Float = when {

@@ -13,7 +13,7 @@ object BossAlert {
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { _ ->
-            val boss = BossTracker.mine ?: return@register
+            val boss = BossTracker.own ?: return@register
             if (boss.id == last) return@register
             last = boss.id
             if (JUST_SPAWNED.matches(boss.clock) && ConfManager.config.slayers.spawnAlert) {

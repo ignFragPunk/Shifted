@@ -37,7 +37,7 @@ class ScrollArea {
         if (max <= 0f) return
         val thumbH = max(8, viewH * viewH / contentH)
         val thumbY = viewTop + ((viewH - thumbH) * (offset / max)).toInt()
-        ctx.fill(x, viewTop, x + 2, viewTop + viewH, 0x30FFFFFF)
+        ctx.fill(x, viewTop, x + 2, viewTop + viewH, (0x30 shl 24) or Theme.INK_RGB)
         ctx.fill(x, thumbY, x + 2, thumbY + thumbH, Theme.ACCENT)
     }
 }

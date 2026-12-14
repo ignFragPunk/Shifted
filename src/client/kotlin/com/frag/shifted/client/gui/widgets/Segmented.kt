@@ -31,18 +31,18 @@ class Segmented(
         val target = segX(selected).toFloat()
         pillX = if (pillX < 0f) target else Fx.approach(pillX, target, dt, 16f)
         val px = pillX.roundToInt()
-        ctx.fill(px, y, px + segW(), y + h, 0xFF6A4BA8.toInt())
+        ctx.fill(px, y, px + segW(), y + h, Theme.ACCENT_FILL)
         Fx.glass(ctx, px, y, px + segW(), y + h, 50)
 
         val inside = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h
-        val gx = glow.update(mouseX, inside, dt)
+        glow.update(mouseX, mouseY, inside, dt)
         for (i in options.indices) {
             val sx = segX(i)
             val hovered = mouseX >= sx && mouseX < sx + segW() && mouseY >= y && mouseY < y + h
             hoverT[i] = Fx.approach(hoverT[i], if (hovered && i != selected) 1f else 0f, dt, 14f)
-            Fx.hover(ctx, sx, y, sx + segW(), y + h, hoverT[i], gx)
-            val color = if (i == selected) 0xFFFFFFFF.toInt() else Theme.HINT
-            ctx.centeredText(font, options[i], sx + segW() / 2, y + (h - 8) / 2, color)
+            Fx.hover(ctx, sx, y, sx + segW(), y + h, hoverT[i], glow)
+            val color = if (i == selected) Theme.ON_ACCENT else Theme.HINT
+            Fx.centered(ctx, font, options[i], sx + segW() / 2, y + (h - 8) / 2, color)
         }
         Fx.outline(ctx, x, y, x + w, y + h, Theme.OUTLINE)
     }

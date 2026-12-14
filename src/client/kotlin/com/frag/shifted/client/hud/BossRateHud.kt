@@ -37,23 +37,23 @@ object BossRateHud : ShiftedHud {
 
     // the line as text, color
     private fun parts(): List<Pair<String, Int>> {
-        val type = BossRate.lastType ?: return listOf("Bosses per hour" to Theme.ACCENT, "  no slayer yet" to Theme.HINT)
+        val type = BossRate.lastType ?: return listOf("Bosses per hour" to Theme.HUD_ACCENT, "  no slayer yet" to Theme.HUD_HINT)
         val name = type.display + (BossRate.tier?.let { " $it" } ?: "")
-        val s = BossRate.session(type) ?: return listOf(name to Theme.ACCENT,
-            (if (BossRate.startSeen) "  1 kill for /h" else "  2 kills for /h") to Theme.HINT)
+        val s = BossRate.session(type) ?: return listOf(name to Theme.HUD_ACCENT,
+            (if (BossRate.startSeen) "  1 kill for /h" else "  2 kills for /h") to Theme.HUD_HINT)
         val rate = BossRate.perHour(s)
         val paused = BossRate.paused(s)
         return listOfNotNull(
-            name to Theme.ACCENT,
-            if (rate != null) "  ${"%.1f".format(Locale.ROOT, rate)}/h" to Theme.TEXT else "  1 more kill for /h" to Theme.HINT,
-            if (paused) "  paused" to Theme.HINT else null,
-            if (!BossRate.questActive) "  no quest" to Theme.HINT else null,
-            "  ${s.kills} ${if (s.kills == 1) "kill" else "kills"} · ${Time.short(if (paused) s.killMs else BossRate.liveMs(s))}" to Theme.HINT,
+            name to Theme.HUD_ACCENT,
+            if (rate != null) "  ${"%.1f".format(Locale.ROOT, rate)}/h" to Theme.HUD_TEXT else "  1 more kill for /h" to Theme.HUD_HINT,
+            if (paused) "  paused" to Theme.HUD_HINT else null,
+            if (!BossRate.questActive) "  no quest" to Theme.HUD_HINT else null,
+            "  ${s.kills} ${if (s.kills == 1) "kill" else "kills"} · ${Time.short(if (paused) s.killMs else BossRate.liveMs(s))}" to Theme.HUD_HINT,
         )
     }
 
     override fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int) {
-        ctx.fill(x, y, x + width(), y + height(), 0xAA101018.toInt())
+        ctx.fill(x, y, x + width(), y + height(), Theme.hudBg(0xAA))
         val since = System.currentTimeMillis() - BossRate.lastKillAt
         if (since < FLASH_MS) {
             val a = (255 * (1f - since / FLASH_MS.toFloat())).toInt()

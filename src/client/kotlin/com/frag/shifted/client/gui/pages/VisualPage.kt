@@ -105,11 +105,11 @@ class VisualPage : Page {
             e.remove.y = y
             e.picker.x = e.remove.x - 4 - e.picker.w
             e.picker.y = y
-            ctx.text(font, e.key, left, y + 5, Theme.HINT)
+            ctx.text(font, e.key, left, y + 5, Theme.HINT, Theme.SHADOW)
             val arrowX = left + font.width(e.key) + 4
-            ctx.text(font, "→", arrowX, y + 5, Theme.HINT)
+            ctx.text(font, "→", arrowX, y + 5, Theme.HINT, Theme.SHADOW)
             ctx.text(font, shown, arrowX + font.width("→") + 4, y + 5,
-                0xFF000000.toInt() or (items.colors[e.key] ?: Theme.TEXT_RGB))
+                items.colors[e.key]?.let { Theme.readable(it) } ?: Theme.TEXT, Theme.SHADOW)
             e.picker.draw(ctx, mouseX, mouseY, dt)
             e.remove.draw(ctx, font, mouseX, mouseY, dt)
             y += 22

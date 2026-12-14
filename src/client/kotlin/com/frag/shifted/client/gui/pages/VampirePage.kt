@@ -68,6 +68,21 @@ class VampirePage : Page {
     private val maniaHelp = Segmented(listOf("Off", "On"), if (bosses.maniaHelper) 1 else 0) { bosses.maniaHelper = it == 1 }
         .apply { w = 100 }
 
+    // aggro alert \\
+    private val aggroTitle = "Aggro alert"
+    private val aggroOn = Segmented(listOf("Off", "On"), if (bosses.aggroAlert) 1 else 0) { bosses.aggroAlert = it == 1 }
+        .apply { w = 100 }
+    private val warnTitle = "Aggroed"
+    private val aggroWarn = Segmented(listOf("Off", "On"), if (bosses.aggroWarn) 1 else 0) { bosses.aggroWarn = it == 1 }
+        .apply { w = 100 }
+    private val lootTitle = "Lootshare"
+    private val aggroLoot = Segmented(listOf("Off", "On"), if (bosses.aggroLoot) 1 else 0) { bosses.aggroLoot = it == 1 }
+        .apply { w = 100 }
+    private var aggroExp = if (bosses.aggroAlert) 1f else 0f
+    private val adoptTitle = "Adopt aggroed boss"
+    private val adoptOn = Segmented(listOf("Off", "On"), if (bosses.aggroAdopt) 1 else 0) { bosses.aggroAdopt = it == 1 }
+        .apply { w = 100 }
+
     // chat broadcasts \\
     private val castTitle = "Chat broadcasts"
     private val castOn = Segmented(listOf("Off", "On"), if (bc.on) 1 else 0) { bc.on = it == 1 }.apply { w = 100 }
@@ -80,17 +95,18 @@ class VampirePage : Page {
         cast("Spawn", "{boss} {coords}", bc.spawn, { bc.spawn = it }, bc.spawnMsg, "{coords} - {boss} spawned") { bc.spawnMsg = it },
         cast("Mania", "{n}", bc.mania, { bc.mania = it }, bc.maniaMsg, "Mania {n}") { bc.maniaMsg = it },
         cast("Phase fail", "", bc.phase, { bc.phase = it }, bc.phaseMsg, "Phase skip failed") { bc.phaseMsg = it },
+        cast("Lootshare", "{owner}", bc.loot, { bc.loot = it }, bc.lootMsg, "Lootshare on {owner}'s boss secured") { bc.lootMsg = it },
     )
 
     private fun cast(title: String, keys: String, now: Conf.Channel, set: (Conf.Channel) -> Unit,
                      msg: String, def: String, save: (String) -> Unit) =
-        Cast(title, keys, Segmented(listOf("Off", "Party", "Public"), now.ordinal) { set(Conf.Channel.entries[it]) }.apply { w = 150 },
+        Cast(title, keys, Segmented(listOf("Off", "Party"), now.ordinal) { set(Conf.Channel.entries[it]) }.apply { w = 100 },
             TextField(def, 100).apply { value = msg }, def, save)
 
     // page \\
     override fun options() =
         listOf(hudTitle, maniaTitle, "Ichor early warning", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle) +
+            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, aggroTitle, adoptTitle, warnTitle, lootTitle,) +
                 Bloodfiend.MECHANICS.map { it.label } +
                 listOf(castTitle) + casts.map { "${it.title} broadcast" }
 
@@ -98,7 +114,8 @@ class VampirePage : Page {
                       mouseX: Int, mouseY: Int, dt: Float): Int {
         val y = drawHud(ctx, font, left, right, top, mouseX, mouseY, dt)
         val y2 = drawHelper(ctx, font, left, right, y, mouseX, mouseY, dt)
-        return drawCasts(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y3 = drawAggro(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        return drawCasts(ctx, font, left, right, y3, mouseX, mouseY, dt)
     }
 
     private fun drawHud(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -116,7 +133,7 @@ class VampirePage : Page {
         val full = 10 + ROW + rows.size * ROW + nestT.values.sumOf { 2 * (ROW * it).toInt() }
         val bottom = mainB + (full * exp).toInt()
 
-        if (exp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * exp).toInt() shl 24) or 0xFFFFFF)
+        if (exp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * exp).toInt() shl 24) or Theme.INK_RGB)
         Rows.drawText(ctx, font, left, top, hudTitle, row)
         hud.draw(ctx, font, mouseX, mouseY, dt)
 
@@ -158,10 +175,42 @@ class VampirePage : Page {
         return row.bottom + 14
     }
 
+    private fun drawAggro(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                          mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, aggroTitle,
+            "a notification for a boss you've hit, when it targets you and your lootshare, the drop roll is at 1/5 rate, so you might get nothing", aggroOn.w, aggroOn.h)
+        aggroOn.x = row.ctrlX
+        aggroOn.y = row.ctrlY
+        val mainB = row.bottom
+        aggroExp = Fx.approach(aggroExp, if (bosses.aggroAlert) 1f else 0f, dt, 12f)
+        val full = 10 + 2 * ROW
+        val bottom = mainB + (full * aggroExp).toInt()
+
+        if (aggroExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * aggroExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, aggroTitle, row)
+        aggroOn.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            ctx.enableScissor(left - 6, mainB, right + 6, bottom + 1)
+            val a = (255 * aggroExp).toInt() shl 24
+            ctx.fill(left + 2, mainB + 2, left + 4, mainB + full - ROW + 10, a or Theme.ACCENT_RGB)
+            val y = sub(ctx, font, left, right, mainB + 10, warnTitle, aggroWarn, a, mouseX, mouseY, dt)
+            sub(ctx, font, left, right, y, lootTitle, aggroLoot, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+
+        val r2 = Rows.option(ctx, font, left, right, bottom + 14, adoptTitle,
+            "hud and helpers follow someone else's boss while it's on you", adoptOn.w, adoptOn.h)
+        adoptOn.x = r2.ctrlX
+        adoptOn.y = r2.ctrlY
+        adoptOn.draw(ctx, font, mouseX, mouseY, dt)
+        return r2.bottom + 14
+    }
+
     private fun drawCasts(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                           mouseX: Int, mouseY: Int, dt: Float): Int {
         val row = Rows.layout(font, left, right, top, castTitle,
-            "sends your boss's spawn, manias and phase fails to chat", castOn.w, castOn.h)
+            "sends your boss's spawn, manias, phase fails and lootshare to party chat", castOn.w, castOn.h)
         castOn.x = row.ctrlX
         castOn.y = row.ctrlY
         val mainB = row.bottom
@@ -169,7 +218,7 @@ class VampirePage : Page {
         val full = 10 + casts.size * 2 * ROW
         val bottom = mainB + (full * castExp).toInt()
 
-        if (castExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * castExp).toInt() shl 24) or 0xFFFFFF)
+        if (castExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * castExp).toInt() shl 24) or Theme.INK_RGB)
         Rows.drawText(ctx, font, left, top, castTitle, row)
         castOn.draw(ctx, font, mouseX, mouseY, dt)
 
@@ -193,7 +242,7 @@ class VampirePage : Page {
     private fun subField(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, y: Int, label: String,
                          field: TextField, a: Int, mouseX: Int, mouseY: Int, dt: Float): Int {
         ctx.fill(left + 16, y + 8, left + 24, y + 10, a or Theme.ACCENT_RGB)
-        ctx.text(font, label, left + 28, y + 5, a or Theme.HINT_RGB)
+        ctx.text(font, label, left + 28, y + 5, a or Theme.HINT_RGB, Theme.SHADOW)
         field.w = 150
         field.x = right - field.w
         field.y = y
@@ -208,7 +257,9 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || castOn.click(mx, my) ||
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || aggroOn.click(mx, my) ||
+                (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) ||
+                adoptOn.click(mx, my) || castOn.click(mx, my) ||
                 (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) ||
                 (exp > 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))
                         || (open("CLOTGOYLES") && clotBox.click(mx, my)) || (open("KILLER SPRING") && springBox.click(mx, my))

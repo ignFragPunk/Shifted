@@ -1,6 +1,7 @@
 package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Buffers
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
@@ -62,7 +63,7 @@ object LandingBox {
     // helpers \\
     fun color(key: String): Int {
         val m = Bloodfiend.MECHANICS.first { it.key == key }
-        return 0xFF000000.toInt() or (ConfManager.config.bosses.colors[key] ?: m.color)
+        return Theme.OPAQUE or (ConfManager.config.bosses.colors[key] ?: m.color)
     }
 
     fun floor(x: Double, z: Double, fromY: Double, fallback: Double): Double {

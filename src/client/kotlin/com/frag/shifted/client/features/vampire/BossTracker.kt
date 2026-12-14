@@ -44,7 +44,7 @@ object BossTracker {
 
     data class Boss(val id: Int, val owner: String, val name: String, val tier: String?, val hp: Double, val maxHp: Double?,
                     val clock: String, val mechanics: Map<String, Double>,
-                    val ichorTimes: List<Double> = emptyList())
+                    val ichorTimes: List<Double> = emptyList(), val barTick: Long = 0L)
 
     data class Mania(val id: Int, val feet: Vec3)
 
@@ -54,10 +54,13 @@ object BossTracker {
         private set
     var mine: Boss? = null
         private set
+    var own: Boss? = null // only yours
+        private set
 
     private var level: ClientLevel? = null
     private var ticks = 0
-    private var serverTick = 0L
+    var serverTick = 0L
+        private set
     var bundled = false
 
     // entity ids \\
@@ -67,6 +70,7 @@ object BossTracker {
     private val barOf = HashMap<Int, Int>()
     private val healthOf = HashMap<Int, Int>()
     private val ichorEnds = HashMap<Int, Long>() // when that specific tag timer ends
+    private val barTicks = HashMap<Int, Long>()
 
     // where and when each armorstand became visible
     private class Spawn(val x: Double, val y: Double, val z: Double, val at: Long, val tick: Long)
@@ -120,7 +124,10 @@ object BossTracker {
 
         bosses = owners.mapNotNull { (id, owner) -> build(lvl, id, owner) }
         val me = client.player?.name?.string
-        val raw = bosses.firstOrNull { it.owner == me }
+        val tagId = owners.entries.firstOrNull { it.value == me }?.key ?: Aggro.adopted.takeIf { it in owners }
+        val raw = bosses.firstOrNull { it.id == tagId }
+        own = raw?.takeIf { it.owner == me }
+        if (raw == null) bodyId = -1 // found no boss to track ¯\_(ツ)_/¯
         if (raw != null && raw.id != ichorBoss) {
             ichorCasts.clear()
             ichorBoss = raw.id
@@ -131,10 +138,12 @@ object BossTracker {
             ichorDue = 0L
             ichorBar = -1.0
             bodyId = -1
+            ichors.values.forEach { it.mine = false }
+            towers.values.forEach { it.mine = false }
             Hounds.newBoss()
         }
-        owners.entries.firstOrNull { it.value == me }?.let { lvl.getEntity(it.key) }?.let { findBody(lvl, it) }
         raw?.let {
+            lvl.getEntity(it.id)?.let { tag -> findBody(lvl, tag) }
             claimTowers(lvl, it)
             followSprings(lvl)
             claimIchors(lvl, it)
@@ -145,7 +154,7 @@ object BossTracker {
     fun owners(): Map<Int, String> = owners
 
     private fun forgetGone(lvl: ClientLevel) {
-        for (map in listOf(owners, bars, healths, ichorEnds)) map.keys.removeIf { lvl.getEntity(it) == null }
+        for (map in listOf(owners, bars, healths, ichorEnds, barTicks)) map.keys.removeIf { lvl.getEntity(it) == null }
         for (latch in listOf(barOf, healthOf)) latch.keys.removeIf { it !in owners }
         towers.keys.removeIf { lvl.getEntity(it) == null }
         ichors.keys.removeIf { lvl.getEntity(it) == null }
@@ -156,11 +165,13 @@ object BossTracker {
         owners.clear()
         bars.clear()
         ichorEnds.clear()
+        barTicks.clear()
         barOf.clear()
         healthOf.clear()
         healths.clear()
         bosses = emptyList()
         mine = null
+        own = null
         towers.clear()
         spawns.clear()
         springStart = 0L
@@ -177,6 +188,7 @@ object BossTracker {
     // what it is, is decided by how it looks
     fun onName(id: Int, raw: String) {
         val text = raw.replace(Sidebar.COLOR, "").trim()
+        Assist.onName(id, text)
         owners.remove(id)
         val old = bars.remove(id)
         healths.remove(id)
@@ -187,6 +199,7 @@ object BossTracker {
             owner != null -> owners[id] = owner.groupValues[1]
             BAR.containsMatchIn(text) -> {
                 bars[id] = text
+                if (text != old) barTicks[id] = serverTick
                 if (old != null && "ICHOR " in old && "ICHOR " !in text) ichorEnds[id] = serverTick
             }
             spring != null -> {
@@ -207,7 +220,8 @@ object BossTracker {
 
     private fun build(lvl: ClientLevel, ownerId: Int, owner: String): Boss? {
         val tag = lvl.getEntity(ownerId) ?: return null
-        val bar = bars[stand(lvl, tag, ownerId, bars, barOf)] ?: return null
+        val barId = stand(lvl, tag, ownerId, bars, barOf)
+        val bar = bars[barId] ?: return null
         val health = healths[stand(lvl, tag, ownerId, healths, healthOf)]?.let { HEALTH.find(it) }
         val clock = BAR.find(bar)!!.groupValues[1]
         val mechanics = MECHANIC.findAll(bar.substring(clock.length))
@@ -223,6 +237,7 @@ object BossTracker {
             maxHp = health?.groupValues?.get(3)?.takeIf { it.isNotEmpty() }?.let { num(it) },
             clock = clock,
             mechanics = mechanics,
+            barTick = barTicks[barId] ?: serverTick,
         )
     }
 

@@ -7,14 +7,14 @@ import net.minecraft.network.chat.MutableComponent
 
 object Chat {
     // custom message color
-    private const val FROM = Theme.ACCENT_RGB
+    private val FROM get() = Theme.HUD_ACCENT_RGB
     private const val TO = 0x6FD3FF
 
     // [Shifted] prefix
-    private val PREFIX: Component = Component.empty()
-        .append(Component.literal("[").withColor(Theme.HINT_RGB))
+    private val PREFIX: Component get() = Component.empty()
+        .append(Component.literal("[").withColor(Theme.HUD_HINT_RGB))
         .append(gradient("Shifted", FROM, TO))
-        .append(Component.literal("] ").withColor(Theme.HINT_RGB))
+        .append(Component.literal("] ").withColor(Theme.HUD_HINT_RGB))
 
     fun send(msg: Component) {
         Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.empty().append(PREFIX).append(msg))

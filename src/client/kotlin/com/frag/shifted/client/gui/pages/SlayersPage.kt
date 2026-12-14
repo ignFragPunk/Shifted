@@ -8,7 +8,7 @@ import com.frag.shifted.client.gui.widgets.Segmented
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
-// bosses per hour hud and its reset, spawn notification, inventory lock, sven highlight, click before swap
+// bosses per hour hud and its reset, spawn notification, inventory lock, sven highlight, click swap order fix
 class SlayersPage : Page {
     private val slayers get() = ConfManager.config.slayers
 
@@ -27,7 +27,7 @@ class SlayersPage : Page {
     private val svenTitle = "Sven T5 possession highlight"
     private val sven = Segmented(listOf("Off", "On"), if (slayers.svenHighlight) 1 else 0) { i -> slayers.svenHighlight = i == 1 }.apply { w = 100 }
 
-    private val orderTitle = "Click swap order fix" // "Click before swap" -> "Click swap order fix"
+    private val orderTitle = "Click swap order fix"
     private val order = Segmented(listOf("Off", "On"), if (slayers.clickOrder) 1 else 0) { i -> slayers.clickOrder = i == 1 }.apply { w = 100 }
 
     override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle, orderTitle)

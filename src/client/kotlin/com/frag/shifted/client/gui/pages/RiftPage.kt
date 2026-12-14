@@ -59,7 +59,7 @@ class RiftPage : Page {
         ubikExp = Fx.approach(ubikExp, if (ubik.mode == Conf.UbikMode.REPEAT) 1f else 0f, dt, 12f)
         val bottom = mainB + (30 * ubikExp).toInt()
 
-        if (ubikExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * ubikExp).toInt() shl 24) or 0xFFFFFF)
+        if (ubikExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * ubikExp).toInt() shl 24) or Theme.INK_RGB)
         Rows.drawText(ctx, font, left, top, ubikTitle, row)
         ubikMode.draw(ctx, font, mouseX, mouseY, dt)
 
@@ -69,7 +69,7 @@ class RiftPage : Page {
             val a = (255 * ubikExp).toInt() shl 24
             ctx.fill(left + 2, mainB + 2, left + 4, rowY + 13, a or Theme.ACCENT_RGB)
             ctx.fill(left + 2, rowY + 11, left + 12, rowY + 13, a or Theme.ACCENT_RGB)
-            ctx.text(font, Component.literal("Remind every"), left + 16, rowY + 5, a or Theme.TEXT_RGB)
+            ctx.text(font, Component.literal("Remind every"), left + 16, rowY + 5, a or Theme.TEXT_RGB, Theme.SHADOW)
             ubikDuration.x = right - ubikDuration.w
             ubikDuration.y = rowY
             ubikDuration.draw(ctx, font, mouseX, mouseY, dt)
@@ -98,7 +98,7 @@ class RiftPage : Page {
         val full = 10 + 2 * ROW + (ROW * alwaysExp).toInt()
         val bottom = mainB + (full * cruxExp).toInt()
 
-        if (cruxExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * cruxExp).toInt() shl 24) or 0xFFFFFF)
+        if (cruxExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * cruxExp).toInt() shl 24) or Theme.INK_RGB)
         Rows.drawText(ctx, font, left, top, cruxTitle, row)
         cruxOn.draw(ctx, font, mouseX, mouseY, dt)
 

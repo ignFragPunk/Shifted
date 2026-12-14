@@ -38,12 +38,12 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
         val x = (width - PW) / 2
         val y = ((height - ph) / 2).coerceAtLeast(4)
 
-        ctx.fill(x, y, x + PW, y + ph, 0xF0101018.toInt())
+        ctx.fill(x, y, x + PW, y + ph, Theme.bg(0xF0))
         Fx.outline(ctx, x, y, x + PW, y + ph, Theme.OUTLINE)
-        ctx.text(font, "Import settings", x + 10, y + 8, Theme.TEXT)
+        ctx.text(font, "Import settings", x + 10, y + 8, Theme.TEXT, Theme.SHADOW)
         var ty = y + 22
         for (line in hint) {
-            ctx.text(font, line, x + 10, ty, Theme.HINT)
+            ctx.text(font, line, x + 10, ty, Theme.HINT, Theme.SHADOW)
             ty += 10
         }
         ty += 8
@@ -55,11 +55,11 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
     private fun drawRenames(ctx: GuiGraphicsExtractor, x: Int, top: Int, shown: List<Map.Entry<String, String>>, more: Int): Int {
         var ty = top
         for ((from, to) in shown) {
-            ctx.text(font, "$from  →  $to", x + 14, ty, Theme.TEXT)
+            ctx.text(font, "$from  →  $to", x + 14, ty, Theme.TEXT, Theme.SHADOW)
             ty += 11
         }
         if (more > 0) {
-            ctx.text(font, "+$more more", x + 14, ty, Theme.HINT)
+            ctx.text(font, "+$more more", x + 14, ty, Theme.HINT, Theme.SHADOW)
             ty += 11
         }
         return ty

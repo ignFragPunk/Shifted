@@ -38,7 +38,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
         super.extractRenderState(ctx, mouseX, mouseY, delta)
         val hot = dragging ?: hudAt(mouseX.toDouble(), mouseY.toDouble())
         for (hud in HudManager.all) drawHud(ctx, hud, hud == hot)
-        ctx.centeredText(font, "Drag to move - Scroll to resize - ESC to cancel", width / 2, 10, Theme.TEXT)
+        ctx.centeredText(font, "Drag to move - Scroll to resize - ESC to cancel", width / 2, 10, Theme.HUD_TEXT)
         val dt = frameDt()
         saveBtn.draw(ctx, font, mouseX, mouseY, dt)
         cancelBtn.draw(ctx, font, mouseX, mouseY, dt)
@@ -52,7 +52,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
         if (hot) {
             val size = "${(hud.scale * 100).roundToInt()}%"
             val label = if (hud.showName) "${hud.name}  $size" else size
-            ctx.text(font, label, x.coerceAtMost(maxOf(0, width - font.width(label))), maxOf(0, y - 11), Theme.TEXT)
+            ctx.text(font, label, x.coerceAtMost(maxOf(0, width - font.width(label))), maxOf(0, y - 11), Theme.HUD_TEXT)
         }
     }
 
