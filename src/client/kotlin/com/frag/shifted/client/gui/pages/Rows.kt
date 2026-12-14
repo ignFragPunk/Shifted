@@ -26,8 +26,8 @@ object Rows {
 
     // draws the title and hint only
     fun drawText(ctx: GuiGraphicsExtractor, font: Font, left: Int, top: Int, title: String, row: Layout) {
-        ctx.text(font, Component.literal(title), left, top + 1, Theme.TEXT)
-        for ((i, line) in row.lines.withIndex()) ctx.text(font, line, left, top + 12 + i * 10, Theme.HINT)
+        ctx.text(font, Component.literal(title), left, top + 1, Theme.TEXT, Theme.SHADOW)
+        for ((i, line) in row.lines.withIndex()) ctx.text(font, line, left, top + 12 + i * 10, Theme.HINT, Theme.SHADOW)
     }
 
     // both
@@ -42,7 +42,7 @@ object Rows {
     fun sub(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, y: Int, title: String,
             ctrl: Segmented, a: Int, mouseX: Int, mouseY: Int, dt: Float): Int {
         ctx.fill(left + 2, y + 8, left + 12, y + 10, a or Theme.ACCENT_RGB)
-        ctx.text(font, title, left + 16, y + 5, a or Theme.TEXT_RGB)
+        ctx.text(font, title, left + 16, y + 5, a or Theme.TEXT_RGB, Theme.SHADOW)
         ctrl.x = right - ctrl.w
         ctrl.y = y
         ctrl.draw(ctx, font, mouseX, mouseY, dt)
@@ -52,7 +52,7 @@ object Rows {
     fun subSub(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, y: Int, title: String,
                ctrl: Segmented, a: Int, mouseX: Int, mouseY: Int, dt: Float): Int {
         ctx.fill(left + 16, y + 8, left + 24, y + 10, a or Theme.ACCENT_RGB)
-        ctx.text(font, title, left + 28, y + 5, a or Theme.HINT_RGB)
+        ctx.text(font, title, left + 28, y + 5, a or Theme.HINT_RGB, Theme.SHADOW)
         ctrl.x = right - ctrl.w
         ctrl.y = y
         ctrl.draw(ctx, font, mouseX, mouseY, dt)

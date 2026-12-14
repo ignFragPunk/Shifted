@@ -9,8 +9,9 @@ import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
+import net.minecraft.client.multiplayer.ClientLevel
 
-// spawn + mania + phase fail callouts to party or public chat
+// spawn + mania + phase fail callouts to party
 object Broadcast {
 
     // chat text \\
@@ -34,6 +35,9 @@ object Broadcast {
     private var stoneAt = 0L
     private var lastSent = 0L
     private var noParty = false
+    private val shared = HashSet<Int>()
+    private val queue = ArrayDeque<String>()
+    private var level: ClientLevel? = null
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
@@ -43,7 +47,9 @@ object Broadcast {
     }
 
     private fun tick() {
-        val boss = BossTracker.mine
+        flush()
+        lootshare()
+        val boss = BossTracker.own
         if (boss == null || !Location.onHypixel() || !Location.inRift()) {
             stoneAt = 0L
             stoneLast = 0.0
@@ -67,6 +73,20 @@ object Broadcast {
     }
 
     // events \\
+    private fun lootshare() {
+        val lvl = Minecraft.getInstance().level
+        if (lvl !== level) {
+            shared.clear()
+            level = lvl
+        }
+        if (!Location.onHypixel() || !Location.inRift()) return
+        val me = Minecraft.getInstance().player?.name?.string ?: return
+        for (b in BossTracker.bosses) {
+            if (b.owner == me || b.id in shared || !Assist.done(b)) continue
+            if (send(cfg.loot, fill(cfg.lootMsg.replace("{owner}", b.owner)))) shared += b.id
+        }
+    }
+
     private fun newBoss(boss: BossTracker.Boss) {
         bossId = boss.id
         fromStart = BossAlert.JUST_SPAWNED.matches(boss.clock)
@@ -103,13 +123,21 @@ object Broadcast {
             .replace(SPACES, " ").trim()
     }
 
-    private fun send(ch: Conf.Channel, text: String) {
-        if (!cfg.on || text.isBlank() || ch == Conf.Channel.OFF) return
-        if (ch == Conf.Channel.PARTY && noParty) return
-        val conn = Minecraft.getInstance().connection ?: return
+    private fun send(ch: Conf.Channel, text: String): Boolean {
+        if (!cfg.on || text.isBlank() || ch == Conf.Channel.OFF) return false
+        if (noParty) return false
+        if (queue.size >= 4) return false
+        queue.addLast("pc $text")
+        return true
+    }
+
+    private fun flush() {
+        if (queue.isEmpty()) return
+        if (!cfg.on || !Location.onHypixel()) return queue.clear()
         val now = System.currentTimeMillis()
         if (now - lastSent < GAP_MS) return
+        val conn = Minecraft.getInstance().connection ?: return
         lastSent = now
-        conn.sendCommand((if (ch == Conf.Channel.PARTY) "pc " else "ac ") + text)
+        conn.sendCommand(queue.removeFirst())
     }
 }

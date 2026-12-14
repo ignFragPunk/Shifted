@@ -1,6 +1,7 @@
 package com.frag.shifted.client.config
 
 import com.frag.shifted.Shifted
+import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Sidebar
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
@@ -54,6 +55,7 @@ object ConfManager {
             config = Conf()
             save()
         }
+        Theme.load(config.general, snap = true)
     }
 
     fun save() {
@@ -119,6 +121,7 @@ object ConfManager {
         if (GSON.toJson(cfg) == GSON.toJson(config)) return false // no backup/undo if nothing has changed
         writeAtomic(BACKUP, GSON.toJson(config))
         config = cfg
+        Theme.load(cfg.general)
         save()
         return true
     }
@@ -127,6 +130,7 @@ object ConfManager {
 
     fun undoImport(): Boolean = try {
         config = parse(Files.readString(BACKUP), shifted = false)
+        Theme.load(config.general)
         Files.delete(BACKUP)
         save()
         true

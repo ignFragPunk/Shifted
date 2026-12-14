@@ -17,12 +17,13 @@ class Conf {
         private const val SPAWN_MSG = "{coords} - {boss} spawned"
         private const val MANIA_MSG = "Mania {n}"
         private const val PHASE_MSG = "Phase skip failed"
+        private const val LOOT_MSG = "Lootshare on {owner}'s boss secured"
     }
 
     // choices \\
     enum class UbikMode { OFF, ONCE, REPEAT }
     enum class LockMode { OFF, VAMPIRE, ALL }
-    enum class Channel { OFF, PARTY, PUBLIC }
+    enum class Channel { OFF, PARTY }
 
     // sections \\
     var configVer = CURRENT_VERSION
@@ -38,6 +39,9 @@ class Conf {
 
     class General {
         var lastTab = 0
+        var accent: Int? = null
+        var background: Int? = null
+        var hudOpacity = 100 // percent 100 = default look
     }
 
     class Ubik {
@@ -88,6 +92,10 @@ class Conf {
         var springBox = false // box where spring towers will land
         var tracers = mutableSetOf<String>()
         var maniaHelper = false // highlight mania safe blocks
+        var aggroAlert = false
+        var aggroAdopt = false
+        var aggroWarn = true
+        var aggroLoot = true
     }
 
     class Broadcasts {
@@ -95,9 +103,11 @@ class Conf {
         var spawn = Channel.OFF
         var mania = Channel.OFF
         var phase = Channel.OFF
+        var loot = Channel.OFF
         var spawnMsg = SPAWN_MSG
         var maniaMsg = MANIA_MSG
         var phaseMsg = PHASE_MSG
+        var lootMsg = LOOT_MSG
     }
 
     class Crux {
@@ -123,10 +133,12 @@ class Conf {
         broadcast.spawn = Channel.entries.firstOrNull { it == broadcast.spawn } ?: Channel.OFF
         broadcast.mania = Channel.entries.firstOrNull { it == broadcast.mania } ?: Channel.OFF
         broadcast.phase = Channel.entries.firstOrNull { it == broadcast.phase } ?: Channel.OFF
+        broadcast.loot = Channel.entries.firstOrNull { it == broadcast.loot } ?: Channel.OFF
 
         broadcast.spawnMsg = chatSafe(broadcast.spawnMsg, SPAWN_MSG)
         broadcast.maniaMsg = chatSafe(broadcast.maniaMsg, MANIA_MSG)
         broadcast.phaseMsg = chatSafe(broadcast.phaseMsg, PHASE_MSG)
+        broadcast.lootMsg = chatSafe(broadcast.lootMsg, LOOT_MSG)
 
         @Suppress("SENSELESS_COMPARISON")
         bosses.spots.entries.removeIf { it.value == null }
@@ -138,6 +150,10 @@ class Conf {
             s.y = pos(s.y, 0.5f)
         }
         bosses.colors.replaceAll { _, c -> c and 0xFFFFFF }
+
+        general.accent = general.accent?.let { it and 0xFFFFFF }
+        general.background = general.background?.let { it and 0xFFFFFF }
+        general.hudOpacity = general.hudOpacity.coerceIn(0, 100)
     }
 
     private fun pos(v: Float, def: Float) = if (v.isNaN()) def else v.coerceIn(0f, 1f)

@@ -13,7 +13,7 @@ import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.network.chat.Component
 
 // a text field for the gui using minecraft EditBox
-class TextField(hint: String, maxLength: Int = 48) {
+class TextField(private val hint: String, maxLength: Int = 48) {
     var x = 0
     var y = 0
     var w = 150
@@ -23,8 +23,6 @@ class TextField(hint: String, maxLength: Int = 48) {
     private val box = EditBox(Minecraft.getInstance().font, 0, 0, w, 10, Component.empty()).apply {
         isBordered = false
         setMaxLength(maxLength)
-        setTextColor(Theme.TEXT)
-        setHint(Component.literal(hint))
     }
 
     var value: String
@@ -39,14 +37,17 @@ class TextField(hint: String, maxLength: Int = 48) {
     fun draw(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, dt: Float) {
         val hovered = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h
         hoverT = Fx.approach(hoverT, if (hovered && !focused) 1f else 0f, dt, 14f)
-        val gx = glow.update(mouseX, hovered, dt)
+        glow.update(mouseX, mouseY, hovered, dt)
         ctx.fill(x, y, x + w, y + h, Theme.FIELD)
-        Fx.hover(ctx, x, y, x + w, y + h, hoverT, gx)
+        Fx.hover(ctx, x, y, x + w, y + h, hoverT, glow)
         Fx.outline(ctx, x, y, x + w, y + h, if (focused) Theme.HINT else Theme.OUTLINE)
         box.x = x + 6
         box.y = y + 5
         box.width = w - 12
+        box.setTextColor(Theme.TEXT)
+        box.setTextShadow(Theme.SHADOW)
         box.extractRenderState(ctx, mouseX, mouseY, dt)
+        if (box.value.isEmpty() && !focused) ctx.text(Minecraft.getInstance().font, hint, box.x, box.y, Theme.HINT, Theme.SHADOW)
     }
 
     fun click(mx: Double, my: Double): Boolean {

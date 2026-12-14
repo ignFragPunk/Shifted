@@ -1,8 +1,10 @@
 package com.frag.shifted.client.gui
 
+import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.hypot
 
 // small drawing and animation helpers the gui shares
 object Fx {
@@ -12,6 +14,8 @@ object Fx {
         val k = 1f - t.coerceIn(0f, 1f)
         return 1f - k * k * k
     }
+
+    fun easeInOut(t: Float) = if (t < 0.5f) 4 * t * t * t else 1 - (-2 * t + 2).let { it * it * it } / 2
 
     // moves cur toward target
     fun approach(cur: Float, target: Float, dt: Float, speed: Float): Float {
@@ -28,25 +32,30 @@ object Fx {
     }
 
     // a white shine fading down
-    fun glass(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, alpha: Int) {
-        ctx.fillGradient(x1, y1, x2, y1 + (y2 - y1) / 2, (alpha shl 24) or 0xFFFFFF, 0x00FFFFFF)
+    fun glass(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, alpha: Int, rgb: Int = 0xFFFFFF) {
+        ctx.fillGradient(x1, y1, x2, y1 + (y2 - y1) / 2, (alpha shl 24) or rgb, rgb)
     }
 
     // hover \\
     // t = how hovered (0..1)
-    fun hover(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, t: Float, lightX: Int) {
+    fun hover(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, t: Float, glow: Glow) {
         if (t <= 0f) return
-        ctx.fill(x1, y1, x2, y2, ((0x18 * t).toInt() shl 24) or 0xFFFFFF)
-        spotlight(ctx, x1, y1, x2, y2, lightX, t)
-        glass(ctx, x1, y1, x2, y2, (40 * t).toInt())
+        ctx.fill(x1, y1, x2, y2, ((0x18 * t).toInt() shl 24) or Theme.INK_RGB)
+        spotlight(ctx, x1, y1, x2, y2, glow.x, glow.y, t)
+        glass(ctx, x1, y1, x2, y2, (40 * t).toInt(), Theme.INK_RGB)
     }
 
-    private fun spotlight(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, cx: Int, strength: Float, radius: Int = 40) {
-        for (sx in maxOf(x1, cx - radius) until minOf(x2, cx + radius) step 2) {
-            val a = (60 * strength * (1f - abs(sx + 1 - cx) / radius.toFloat())).toInt()
-            if (a > 0) ctx.fill(sx, y1, minOf(sx + 2, x2), y2, (a shl 24) or 0xFFFFFF)
+    // round shine around the mouse g
+    private fun spotlight(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, cx: Int, cy: Int, strength: Float, radius: Int = 40) {
+        for (sy in y1 until y2 step 2) for (sx in maxOf(x1, cx - radius) until minOf(x2, cx + radius) step 2) {
+            val d = hypot((sx + 1 - cx).toFloat(), (sy + 1 - cy) * 2f)
+            val a = (60 * strength * (1f - d / radius)).toInt()
+            if (a > 0) ctx.fill(sx, sy, minOf(sx + 2, x2), minOf(sy + 2, y2), (a shl 24) or Theme.INK_RGB)
         }
     }
+
+    fun centered(ctx: GuiGraphicsExtractor, font: Font, s: String, cx: Int, y: Int, color: Int) =
+        ctx.text(font, s, cx - font.width(s) / 2, y, color, Theme.SHADOW)
 
     // border trace \\
     // a glowing vfx for the search textfield

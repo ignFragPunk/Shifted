@@ -30,17 +30,17 @@ class Stepper(
     fun draw(ctx: GuiGraphicsExtractor, font: Font, mouseX: Int, mouseY: Int, dt: Float) {
         ctx.fill(x, y, x + w, y + h, Theme.FIELD)
         val inside = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h
-        val gx = glow.update(mouseX, inside, dt)
+        glow.update(mouseX, mouseY, inside, dt)
         for (b in 0..1) {
             val bx = btnX(b)
             val hovered = enabled(b) && mouseX >= bx && mouseX < bx + btn && mouseY >= y && mouseY < y + h
             hoverT[b] = Fx.approach(hoverT[b], if (hovered) 1f else 0f, dt, 14f)
-            ctx.fill(bx, y, bx + btn, y + h, 0xFF2E3248.toInt())
-            Fx.hover(ctx, bx, y, bx + btn, y + h, hoverT[b], gx)
-            val c = if (enabled(b)) Theme.ACCENT else 0xFF4A4E60.toInt()
-            ctx.centeredText(font, if (b == 0) "-" else "+", bx + btn / 2, y + (h - 8) / 2, c)
+            ctx.fill(bx, y, bx + btn, y + h, Theme.bg(0xFF, 0x2E3248))
+            Fx.hover(ctx, bx, y, bx + btn, y + h, hoverT[b], glow)
+            val c = if (enabled(b)) Theme.readable(Theme.ACCENT) else Theme.bg(0xFF, 0x4A4E60)
+            Fx.centered(ctx, font, if (b == 0) "-" else "+", bx + btn / 2, y + (h - 8) / 2, c)
         }
-        ctx.centeredText(font, "$value$suffix", x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF.toInt())
+        Fx.centered(ctx, font, "$value$suffix", x + w / 2, y + (h - 8) / 2, Theme.TEXT)
         Fx.outline(ctx, x, y, x + w, y + h, Theme.OUTLINE)
     }
 

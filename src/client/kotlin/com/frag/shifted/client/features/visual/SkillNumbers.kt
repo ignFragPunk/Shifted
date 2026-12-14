@@ -37,7 +37,7 @@ object SkillNumbers {
             val a = maxOf(pos, from) - pos
             val b = minOf(pos + s.length, to) - pos
             val text = if (a < b) s.substring(0, a) + numbers(s.substring(a, b)) + s.substring(b) else s
-            out.append(Component.literal(text).setStyle(style)) // each piece keeps its colour
+            out.append(Component.literal(text).setStyle(style))
             pos += s.length
         }
         return out

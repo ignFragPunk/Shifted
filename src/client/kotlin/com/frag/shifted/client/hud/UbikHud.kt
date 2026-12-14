@@ -42,12 +42,12 @@ object UbikHud : ShiftedHud {
 
     override fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int) {
         val ready = UbikReminder.timeLeftMs() == 0L
-        ctx.fill(x, y, x + width(), y + height(), 0xAA101018.toInt())
+        ctx.fill(x, y, x + width(), y + height(), Theme.hudBg(0xAA))
         if (ready) {
             val pulse = (0.6f + 0.4f * sin(System.currentTimeMillis() / 300.0)).toFloat()
             ctx.fill(x, y, x + 2, y + height(), ((255 * pulse).toInt() shl 24) or Theme.READY_RGB)
         }
         ctx.blit(RenderPipelines.GUI_TEXTURED, ICON, x + 4, y + 1, 0f, 0f, 16, 16, 16, 16, 0xFFFFFFFF.toInt())
-        ctx.text(font, text(), x + 22, y + 5, if (ready) Theme.READY else Theme.TEXT)
+        ctx.text(font, text(), x + 22, y + 5, if (ready) Theme.READY else Theme.HUD_TEXT)
     }
 }

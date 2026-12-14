@@ -2,13 +2,23 @@ package com.frag.shifted.client.gui
 
 import kotlin.math.roundToInt
 
+// (light|ray|glint|glimmer|idk bro) that follows the mouse
 class Glow {
-    private var x = 0f
+    var x = 0
+        private set
+    var y = 0
+        private set
+    private var fx = 0f
+    private var fy = 0f
     private var wasActive = false
 
-    fun update(mouseX: Int, active: Boolean, dt: Float): Int {
-        if (active) x = if (!wasActive) mouseX.toFloat() else Fx.approach(x, mouseX.toFloat(), dt, 18f)
+    fun update(mouseX: Int, mouseY: Int, active: Boolean, dt: Float) {
+        if (active) {
+            fx = if (wasActive) Fx.approach(fx, mouseX.toFloat(), dt, 18f) else mouseX.toFloat()
+            fy = if (wasActive) Fx.approach(fy, mouseY.toFloat(), dt, 18f) else mouseY.toFloat()
+        }
         wasActive = active
-        return x.roundToInt()
+        x = fx.roundToInt()
+        y = fy.roundToInt()
     }
 }

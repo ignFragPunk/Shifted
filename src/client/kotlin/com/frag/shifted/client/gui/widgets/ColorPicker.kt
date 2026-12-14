@@ -1,6 +1,7 @@
 package com.frag.shifted.client.gui.widgets
 
 import com.frag.shifted.client.gui.Fx
+import com.frag.shifted.client.gui.Oklab
 import com.frag.shifted.client.gui.Theme
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -10,7 +11,7 @@ import net.minecraft.sounds.SoundEvents
 import java.awt.Color
 
 // a color swatch, clicking it opens a popup with the 16 chat colors, saturation/brightness square and hue bar
-class ColorPicker(private var rgb: Int?, private val default: Int?, private val onChange: (Int?) -> Unit) {
+class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange: (Int?) -> Unit) {
 
     companion object {
         // popup layout
@@ -20,7 +21,6 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
         private const val SQ_Y = 32
         private const val SQ_H = 60
         private const val HUE_Y = 96
-        private const val OPAQUE = 0xFF000000.toInt()
         private val MC = intArrayOf(
             0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
             0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
@@ -33,6 +33,8 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
             open?.dragging = 0
             open = null
         }
+
+        val busy get() = open?.let { it.dragging != 0 } == true
     }
 
     var x = 0
@@ -54,8 +56,9 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
         val hovered = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h
         hoverT = Fx.approach(hoverT, if (hovered || open === this) 1f else 0f, dt, 14f)
         val c = rgb ?: default
-        if (c != null) ctx.fill(x + 4, y + 4, x + w - 4, y + h - 4, OPAQUE or c)
-        else Fx.outline(ctx, x + 4, y + 4, x + w - 4, y + h - 4, Theme.HINT)
+        if (c != null) ctx.fill(x + 4, y + 4, x + w - 4, y + h - 4, Theme.OPAQUE or c)
+        // border so a swatch the same color as the menu still shows
+        Fx.outline(ctx, x + 3, y + 3, x + w - 3, y + h - 3, Theme.OPAQUE or Oklab.mix(Theme.OUTLINE and 0xFFFFFF, Theme.HINT_RGB, hoverT))
     }
 
     fun click(mx: Double, my: Double): Boolean {
@@ -69,7 +72,7 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
     fun drawPopup(ctx: GuiGraphicsExtractor, font: Font, screenW: Int, screenH: Int) {
         px = x.coerceIn(2, screenW - PW - 2)
         py = if (y + h + 2 + PH <= screenH) y + h + 2 else y - PH - 2
-        ctx.fill(px, py, px + PW, py + PH, 0xF0101018.toInt())
+        ctx.fill(px, py, px + PW, py + PH, Theme.bg(0xF0))
         Fx.outline(ctx, px, py, px + PW, py + PH, Theme.OUTLINE)
         drawSwatches(ctx)
         drawSquare(ctx)
@@ -82,7 +85,7 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
         for (i in MC.indices) {
             val sx = px + 7 + i % 8 * 17
             val sy = py + 6 + i / 8 * 11
-            ctx.fill(sx, sy, sx + 16, sy + 10, OPAQUE or MC[i])
+            ctx.fill(sx, sy, sx + 16, sy + 10, Theme.OPAQUE or MC[i])
             if (MC[i] == (rgb ?: default)) Fx.outline(ctx, sx - 1, sy - 1, sx + 17, sy + 11, Theme.TEXT)
         }
     }
@@ -90,8 +93,8 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
     // saturation left -> right, brightness top -> bottom, for the current hue
     private fun drawSquare(ctx: GuiGraphicsExtractor) {
         for (i in 0 until BAR) {
-            val top = OPAQUE or Color.HSBtoRGB(hue, i / (BAR - 1f), 1f)
-            ctx.fillGradient(px + 7 + i, py + SQ_Y, px + 8 + i, py + SQ_Y + SQ_H, top, OPAQUE)
+            val top = Theme.OPAQUE or Color.HSBtoRGB(hue, i / (BAR - 1f), 1f)
+            ctx.fillGradient(px + 7 + i, py + SQ_Y, px + 8 + i, py + SQ_Y + SQ_H, top, Theme.OPAQUE)
         }
         val dotX = px + 7 + (sat * (BAR - 1)).toInt()
         val dotY = py + SQ_Y + ((1f - bri) * (SQ_H - 1)).toInt()
@@ -100,15 +103,15 @@ class ColorPicker(private var rgb: Int?, private val default: Int?, private val 
 
     private fun drawHueBar(ctx: GuiGraphicsExtractor) {
         for (i in 0 until BAR) {
-            ctx.fill(px + 7 + i, py + HUE_Y, px + 8 + i, py + HUE_Y + 8, OPAQUE or Color.HSBtoRGB(i / (BAR - 1f), 1f, 1f))
+            ctx.fill(px + 7 + i, py + HUE_Y, px + 8 + i, py + HUE_Y + 8, Theme.OPAQUE or Color.HSBtoRGB(i / (BAR - 1f), 1f, 1f))
         }
         val hx = px + 7 + (hue * (BAR - 1)).toInt()
         Fx.outline(ctx, hx - 1, py + HUE_Y - 1, hx + 2, py + HUE_Y + 9, Theme.TEXT)
     }
 
     private fun drawFooter(ctx: GuiGraphicsExtractor, font: Font) {
-        ctx.text(font, (rgb ?: default)?.let { "#%06X".format(it) } ?: "item's default color", px + 7, py + PH - 13, Theme.TEXT)
-        ctx.text(font, "Reset", px + PW - 7 - font.width("Reset"), py + PH - 13, Theme.HINT)
+        ctx.text(font, (rgb ?: default)?.let { "#%06X".format(it) } ?: "item's default color", px + 7, py + PH - 13, Theme.TEXT, Theme.SHADOW)
+        ctx.text(font, "Reset", px + PW - 7 - font.width("Reset"), py + PH - 13, Theme.HINT, Theme.SHADOW)
     }
 
     // a click while the popup is open: inside works, outside closes it

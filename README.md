@@ -15,7 +15,9 @@ you can open the gui with **`/shifted`**
 - **Ichor early warning:** a predictor that tells you when ichor will spawn
 - **Landing boxes:** a 3D box that shows you where clotgoyles and killer spring tower will land
 - **Tracers:** lines to your boss's Ichor, killer spring tower and clotgoyles
-- **Chat broadcasts** *(optional)*: sends your boss spawn, each mania and phase fails to **party** or **public** chat, with messages that is customizable and these messages are sent automatically when enabled.
+- **Chat broadcasts** *(optional)*: sends your boss spawn, loot share message, each mania and phase fails to **party** chat, with messages that is customizable and these messages are sent automatically when enabled
+- **Aggro alert:** tells you when you aggroed someone's boss (joined a boss fight), and your helpers (mechanics Hud, mania helper, landing boxes, tracers) follow that boss
+- **Loot share helper:** shows what you still need to get loot share from another player's boss
 
 ### Slayers
 
@@ -45,6 +47,7 @@ you can open the gui with **`/shifted`**
 ### Settings
 
 - Move every Hud element, and **share your settings** as an import/export
+- **Accent color, background color and Hud opacity**
 
 ---
 

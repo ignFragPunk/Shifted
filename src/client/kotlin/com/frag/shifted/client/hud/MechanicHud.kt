@@ -68,12 +68,12 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
     private fun suffix(): String? = if (left() == null) null else predicted()?.let { " · next in $it" }
 
     private fun color(): Int {
-        if (left() == null && predicted() != null) return Theme.HINT
+        if (left() == null && predicted() != null) return Theme.HUD_HINT
         val secs = left() ?: PREVIEW
         return when {
             m.key == "MANIA" && ManiaWarning.active() -> Theme.READY
             secs <= SOON && m.key != "CLOTGOYLES" && System.currentTimeMillis() / 150 % 2 == 0L -> 0xFFFFFFFF.toInt()
-            else -> 0xFF000000.toInt() or (bosses.colors[m.key] ?: m.color)
+            else -> Theme.OPAQUE or (bosses.colors[m.key] ?: m.color)
         }
     }
 
@@ -85,6 +85,6 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
     override fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int) {
         val t = text()
         ctx.text(mc.font, t, x, y, color())
-        suffix()?.let { ctx.text(mc.font, it, x + mc.font.width(t), y, Theme.HINT) }
+        suffix()?.let { ctx.text(mc.font, it, x + mc.font.width(t), y, Theme.HUD_HINT) }
     }
 }

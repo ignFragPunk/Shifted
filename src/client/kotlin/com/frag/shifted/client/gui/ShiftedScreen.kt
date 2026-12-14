@@ -43,21 +43,22 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     }
 
     // tabs
-    private data class Tab(val name: String, val icon: Identifier, val desc: String, val page: Page)
+    private data class Tab(val name: String, val icon: Identifier, val desc: String, val page: Page, val mono: Boolean = false)
 
     private val tabs = listOf(
         Tab("Vampire", icon("vampire"), "mania, tracers, mechanics Hud and broadcasters", VampirePage()),
-        Tab("Slayers", icon("slayers"), "boss mechanics and bosses per hour", SlayersPage()),
+        Tab("Slayers", icon("slayers"), "boss mechanics and bosses per hour", SlayersPage(), mono = true),
         Tab("Rift", icon("rift"), "ubik reminder and crux helper", RiftPage()),
         Tab("Loot", icon("loot"), "magic find chance displayer", LootPage()),
         Tab("Visual", icon("visual"), "item renamer and nausea remover", VisualPage()),
-        Tab("Settings", icon("settings"), "import/export config", SettingsPage(this)),
+        Tab("Settings", icon("settings"), "import/export config", SettingsPage(this), mono = true),
     )
 
     // sidebar \\
     private var tab = ConfManager.config.general.lastTab.coerceIn(0, tabs.size - 1)
     private var sidebar = COLLAPSED
     private val hoverT = FloatArray(tabs.size)
+    private val glow = Array(tabs.size) { Glow() }
     private val tabScroll = ScrollArea()
     private val listTop = PAD + 18
 
@@ -98,9 +99,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
     override fun init() {
         search = EditBox(font, 0, 0, 140, 16, Component.literal("Search"))
-        search.setHint(Component.literal("Search settings..."))
         search.isBordered = false
-        search.setTextColor(Theme.TEXT)
         search.value = query
         search.setResponder { text ->
             query = text.trim()
@@ -130,8 +129,8 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         val cx = x + (if (wide()) EXPANDED else COLLAPSED).toInt() + 24
 
         val textMax = drawSearch(ctx, x, y, x2, sw, cx, mouseX, mouseY, dt)
-        ctx.text(font, fit(tabs[tab].name, textMax), cx, y + 24, Theme.TEXT)
-        ctx.text(font, fit(tabs[tab].desc, textMax), cx, y + 36, Theme.HINT)
+        ctx.text(font, fit(tabs[tab].name, textMax), cx, y + 24, Theme.TEXT, Theme.SHADOW)
+        ctx.text(font, fit(tabs[tab].desc, textMax), cx, y + 36, Theme.HINT, Theme.SHADOW)
         drawContent(ctx, cx, y, x2, y2, mouseX, mouseY, dt)
         drawDivider(ctx, cx, y, x2)
         drawSidebar(ctx, x, y, y2, sw, mouseX, mouseY, dt)
@@ -151,7 +150,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     private fun drawFrame(ctx: GuiGraphicsExtractor, x: Int, y: Int, x2: Int, y2: Int) {
         roundRect(ctx, x, y, x2, y2, 6, 0x33C8D0E0.toInt())
         roundRect(ctx, x + 3, y + 3, x2 - 3, y2 - 3, 4, 0x77C8D0E0.toInt())
-        roundRect(ctx, x + 4, y + 4, x2 - 4, y2 - 4, 3, 0xCC101018.toInt())
+        roundRect(ctx, x + 4, y + 4, x2 - 4, y2 - 4, 3, Theme.PANEL)
     }
 
     // scrolls the tab list and slides the sidebar open on hover
@@ -190,10 +189,13 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         search.visible = bx >= x + sw + 4
         if (search.visible) {
             ctx.fill(bx, by, bx + bw, by + 18, Theme.FIELD)
-            Fx.glass(ctx, bx, by, bx + bw, by + 18, (40 * searchT).toInt())
+            Fx.glass(ctx, bx, by, bx + bw, by + 18, (40 * searchT).toInt(), Theme.INK_RGB)
             Fx.outline(ctx, bx, by, bx + bw, by + 18, Theme.OUTLINE)
             Fx.outline(ctx, bx, by, bx + bw, by + 18, ((0x90 * searchT).toInt() shl 24) or Theme.ACCENT_RGB) // focused
             if (traceT > 0f) Fx.borderTrace(ctx, bx, by, bx + bw, by + 18, Theme.ACCENT_RGB, traceT, startMs = traceStart) // hovered
+            search.setTextColor(Theme.TEXT)
+            search.setTextShadow(Theme.SHADOW)
+            if (search.value.isEmpty() && !search.isFocused) ctx.text(font, "Search settings...", search.x, search.y, Theme.HINT, Theme.SHADOW)
         }
         return if (search.visible) bx - 8 - cx else right - cx
     }
@@ -223,22 +225,22 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     }
 
     private fun drawSidebar(ctx: GuiGraphicsExtractor, x: Int, y: Int, y2: Int, sw: Int, mouseX: Int, mouseY: Int, dt: Float) {
-        ctx.fill(x + 4, y + 4, x + sw, y2 - 4, 0xFF0E0F18.toInt())
+        ctx.fill(x + 4, y + 4, x + sw, y2 - 4, Theme.bg(0xFF, 0x0E0F18))
         ctx.fill(x + sw, y + 4, x + sw + 1, y2 - 4, Theme.OUTLINE)
 
         val t = ((sidebar - COLLAPSED) / (EXPANDED - COLLAPSED)).coerceIn(0f, 1f)
         val labelT = ((t - 0.5f) / 0.5f).coerceIn(0f, 1f)
         val labelColor = ((labelT * 255).toInt() shl 24) or Theme.TEXT_RGB
         if (t > 0.5f) {
-            ctx.text(font, Component.literal("Shifted"), x + 14, y + 8, labelColor)
+            ctx.text(font, Component.literal("Shifted"), x + 14, y + 8, labelColor, Theme.SHADOW)
             ctx.text(font, Component.literal("v$version"), x + sw - 8 - font.width("v$version"), y + 8,
-                ((labelT * 0x80).toInt() shl 24) or Theme.HINT_RGB)
+                ((labelT * 0x80).toInt() shl 24) or Theme.HINT_RGB, Theme.SHADOW)
         }
 
         ctx.enableScissor(x + 4, tabScroll.viewTop, x + sw, tabScroll.viewTop + tabScroll.viewH)
         for (i in tabs.indices) drawTabRow(ctx, i, x, sw, mouseX, mouseY, dt)
         if (labelT > 0.02f) for (i in tabs.indices) {
-            ctx.text(font, Component.literal(tabs[i].name), x + COLLAPSED.toInt() + 6, rowTop(i) + (ROW_H - FONT_H) / 2, labelColor)
+            ctx.text(font, Component.literal(tabs[i].name), x + COLLAPSED.toInt() + 6, rowTop(i) + (ROW_H - FONT_H) / 2, labelColor, Theme.SHADOW)
         }
         ctx.disableScissor()
         tabScroll.drawBar(ctx, x + sw - 3)
@@ -246,37 +248,39 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
     private fun drawTabRow(ctx: GuiGraphicsExtractor, i: Int, x: Int, sw: Int, mouseX: Int, mouseY: Int, dt: Float) {
         val ry = rowTop(i)
-        hoverT[i] = Fx.approach(hoverT[i], if (rowHit(mouseX.toDouble(), mouseY.toDouble(), i)) 1f else 0f, dt, 14f)
+        val hot = rowHit(mouseX.toDouble(), mouseY.toDouble(), i)
+        hoverT[i] = Fx.approach(hoverT[i], if (hot) 1f else 0f, dt, 14f)
+        glow[i].update(mouseX, mouseY, hot, dt)
         if (i == tab) {
-            ctx.fill(x + 4, ry, x + sw, ry + ROW_H, 0xFF1C1E2E.toInt())
+            ctx.fill(x + 4, ry, x + sw, ry + ROW_H, Theme.bg(0xFF, 0x1C1E2E))
             ctx.fill(x + 4, ry, x + 6, ry + ROW_H, Theme.ACCENT)
         }
         val h = hoverT[i]
         if (h > 0f) {
-            ctx.fill(x + 4, ry, x + sw, ry + ROW_H, ((0x18 * h).toInt() shl 24) or 0xFFFFFF) // bright
-            Fx.glass(ctx, x + 4, ry, x + sw, ry + ROW_H, (45 * h).toInt())
+            Fx.hover(ctx, x + 4, ry, x + sw, ry + ROW_H, h, glow[i])
             val mid = (x + 4 + x + sw) / 2
             val half = ((sw - 4) / 2f * h).toInt()
             ctx.fill(mid - half, ry + ROW_H - 1, mid + half, ry + ROW_H, ((255 * h).toInt() shl 24) or Theme.ACCENT_RGB)
         }
         val iconX = x + (COLLAPSED.toInt() - 16) / 2
-        ctx.blit(RenderPipelines.GUI_TEXTURED, tabs[i].icon, iconX, ry + (ROW_H - 16) / 2, 0f, 0f, 16, 16, 16, 16, 0xFFFFFFFF.toInt())
+        ctx.blit(RenderPipelines.GUI_TEXTURED, tabs[i].icon, iconX, ry + (ROW_H - 16) / 2, 0f, 0f, 16, 16, 16, 16,
+            if (tabs[i].mono) Theme.TEXT else 0xFFFFFFFF.toInt())
     }
 
     // search results: every option title that matches
     private fun drawResults(ctx: GuiGraphicsExtractor, left: Int, right: Int, top: Int, mouseX: Int, mouseY: Int): Int {
         val list = hits()
         if (list.isEmpty()) {
-            ctx.text(font, Component.literal("Nothing matches \"$query\""), left, top + 2, Theme.HINT)
+            ctx.text(font, Component.literal("Nothing matches \"$query\""), left, top + 2, Theme.HINT, Theme.SHADOW)
             return top + 14
         }
         var y = top
         for ((tabIndex, title) in list) {
             if (mouseX in left..right && mouseY >= y && mouseY < y + 18) {
-                ctx.fill(left - 4, y, right + 4, y + 18, 0x18FFFFFF)
+                ctx.fill(left - 4, y, right + 4, y + 18, (0x18 shl 24) or Theme.INK_RGB)
             }
-            ctx.text(font, Component.literal(tabs[tabIndex].name), left, y + 5, Theme.ACCENT)
-            ctx.text(font, Component.literal(title), left + 60, y + 5, Theme.TEXT)
+            ctx.text(font, Component.literal(tabs[tabIndex].name), left, y + 5, Theme.readable(Theme.ACCENT), Theme.SHADOW)
+            ctx.text(font, Component.literal(title), left + 60, y + 5, Theme.TEXT, Theme.SHADOW)
             y += 20
         }
         return y

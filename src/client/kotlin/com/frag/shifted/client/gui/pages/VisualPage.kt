@@ -7,13 +7,13 @@ import com.frag.shifted.client.gui.widgets.ColorPicker
 import com.frag.shifted.client.gui.widgets.PageBtn
 import com.frag.shifted.client.gui.widgets.Segmented
 import com.frag.shifted.client.gui.widgets.TextField
+import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
-import org.lwjgl.glfw.GLFW
 
 // nausea remover, skill level numbers, and item renames
 class VisualPage : Page {
@@ -105,11 +105,11 @@ class VisualPage : Page {
             e.remove.y = y
             e.picker.x = e.remove.x - 4 - e.picker.w
             e.picker.y = y
-            ctx.text(font, e.key, left, y + 5, Theme.HINT)
+            ctx.text(font, e.key, left, y + 5, Theme.HINT, Theme.SHADOW)
             val arrowX = left + font.width(e.key) + 4
-            ctx.text(font, "→", arrowX, y + 5, Theme.HINT)
+            ctx.text(font, "→", arrowX, y + 5, Theme.HINT, Theme.SHADOW)
             ctx.text(font, shown, arrowX + font.width("→") + 4, y + 5,
-                0xFF000000.toInt() or (items.colors[e.key] ?: Theme.TEXT_RGB))
+                items.colors[e.key]?.let { Theme.readable(it) } ?: Theme.TEXT, Theme.SHADOW)
             e.picker.draw(ctx, mouseX, mouseY, dt)
             e.remove.draw(ctx, font, mouseX, mouseY, dt)
             y += 22
@@ -125,7 +125,7 @@ class VisualPage : Page {
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        if (to.focused && event.key() == GLFW.GLFW_KEY_ENTER) {
+        if (to.focused && event.key() == InputConstants.KEY_RETURN) {
             addRename()
             return true
         }

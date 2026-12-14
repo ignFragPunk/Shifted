@@ -81,6 +81,8 @@ object CruxHelper {
     // every block update
     fun feed(pos: BlockPos, state: BlockState) {
         if (mobs.isEmpty()) return
+        val lvl = Minecraft.getInstance().level ?: return
+        if (lvl.getBlockState(pos) == state) return
         val c = ConfManager.config.crux
         if (c.scribe && state.`is`(Blocks.COAL_BLOCK) && mobs.any { it.scribe && near(pos, it) }) coal += pos.immutable()
         if (c.frozille && state.`is`(Blocks.ICE) && mobs.any { !it.scribe }) shell += pos.immutable()
