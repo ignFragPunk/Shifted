@@ -23,6 +23,7 @@ import com.frag.shifted.client.features.vampire.Aggro
 import com.frag.shifted.client.hud.HudManager
 import com.frag.shifted.client.utils.DepthGlow
 import com.frag.shifted.client.utils.Location
+import com.frag.shifted.client.utils.UpdateChecker
 import net.fabricmc.api.ClientModInitializer
 
 object ShiftedClient : ClientModInitializer {
@@ -51,5 +52,6 @@ object ShiftedClient : ClientModInitializer {
 		Aggro.register()
 		CruxHelper.register()
 		Sven.register()
+		UpdateChecker.register()
 	}
 }
