@@ -61,7 +61,12 @@ object DropChance {
             }
         } else {
             val list = sources.sortedBy { it.chance }
-            val text = list.take(3).joinToString(" · ") { "${it.mob} ${oneIn(it.chance * cut)}" }
+            val mult = if (mf > 0) 1 + mf / 100 else 1.0
+            val text = list.take(3).joinToString(" · ") {
+                val base = it.chance * cut
+                if (mf > 0) "${it.mob} ${oneIn(base)} → ${oneIn((base * mult).coerceAtMost(100.0))}"
+                else "${it.mob} ${oneIn(base)}"
+            }
             out.append(Component.literal(text).withStyle(ChatFormatting.WHITE))
             if (list.size > 3) out.append(Component.literal(" · +${list.size - 3} more").withStyle(ChatFormatting.GRAY))
         }

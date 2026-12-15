@@ -84,8 +84,11 @@ object DropSource {
         val now = System.currentTimeMillis()
         val all = item.from.filter { it.kind != "fishing" || now - seaAt < RECENT_MS }.ifEmpty { item.from }
         if (all.map { it.chance }.distinct().size <= 1) return all
-        val killed = all.filter { s -> kills.any { now - it.at < KILL_MS && same(s.mob, it.name) } }
-        if (killed.isNotEmpty()) return killed
+        val recent = kills.filter { now - it.at < KILL_MS }
+        recent.lastOrNull { k -> all.any { same(it.mob, k.name) } }?.let { last ->
+            val killed = all.filter { s -> recent.any { last.at - it.at < 300L && same(s.mob, it.name) } }
+            if (killed.isNotEmpty()) return killed
+        }
         for (dyingOnly in listOf(true, false)) {
             val near = nearbyMobs(dyingOnly)
             val around = all.filter { s -> near.any { same(s.mob, it) } }

@@ -22,27 +22,36 @@ object Sven {
     private const val DEEP = 0.18
     private const val SHALLOW = 0.65
     private const val LEAVE = 1.0
+    private const val FLY_SPD = 0.15
+    private const val FLY_COS = 0.96
     private const val POLTERAGE = 33
     private const val GLOW = 0xFF2020
     const val SOUL = "Packmaster Soul"
     private const val STUN = "Vulnerable"
     private const val SPAWN_MS = 3000L
     private val WOLVES = listOf("Warrior Wolf", "Ranger Wolf", "Howling Wolf", "Explosive Wolf")
+    private val MAX_HP = Regex("""/([\d,.]+)([kKmMbB]?)❤""")
 
     // state \\
     private val pack = HashSet<Int>() // wolves' wolf ids
     private var boss = -1
     private var maxHp = 0f
+    private var synced = false
     private var hidden = -1
+    private var predicted = -1
+    private var aimId = -1
+    private var aimTicks = 0
+    private var prevX = Double.NaN
+    private var prevZ = Double.NaN
     private var away = 0
     private var bossAt = 0L
     private val lastId = IntArray(8) { -1 }
     private val lastD = DoubleArray(8)
 
     // glow \\
-    fun glowing(id: Int) = id == hidden
+    fun glowing(id: Int) = id == hidden || id == predicted
     fun glowColor(id: Int) = if (glowing(id)) GLOW else -1
-    fun resetGlow(id: Int) = !glowing(id) && (id in pack || (boss != -1 && id == boss)) // thank you hypixel for adding unnecessary stuff, ts is a bs
+    fun resetGlow(e: Entity) = e is Wolf && ConfManager.config.slayers.svenHighlight && Location.onHypixel() // thank you hypixel for adding unnecessary stuff, ts is a bs
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
@@ -59,24 +68,36 @@ object Sven {
         forgetGone(lvl)
         learnPack(lvl, me.gameProfile.name() + "'s SLAYER BOSS")
         val b = lvl.getEntity(boss) as? LivingEntity ?: return
+        if (b.health > 1024f) synced = true
         maxHp = maxOf(maxHp, b.health)
-        if (maxHp > 0f && b.health * 100 / maxHp <= POLTERAGE) {
+        if (synced && maxHp > 0f && b.health * 100 / maxHp <= POLTERAGE) {
             hidden = -1
+            predicted = -1
             return
         }
         if (System.currentTimeMillis() - bossAt < SPAWN_MS || stunned(lvl, b)) {
             hidden = -1
+            predicted = -1
+            aimId = -1
+            aimTicks = 0
+            prevX = Double.NaN
             lastId.fill(-1)
             return
         }
         track(lvl, b)
+        predict(lvl, b)
     }
 
     private fun reset() {
         pack.clear()
         boss = -1
         maxHp = 0f
+        synced = false
         hidden = -1
+        predicted = -1
+        aimId = -1
+        aimTicks = 0
+        prevX = Double.NaN
         bossAt = 0L
         away = 0
         lastId.fill(-1)
@@ -118,6 +139,7 @@ object Sven {
                 if (boss == -1) {
                     boss = w.id
                     bossAt = System.currentTimeMillis()
+                    readHP(n)?.let { maxHp = it }
                 }
             } else {
                 pack += w.id
@@ -132,7 +154,7 @@ object Sven {
         var cd = 9.0
         for (id in pack) {
             val w = lvl.getEntity(id) ?: continue
-            if (abs(w.y - b.y) >= SAME_Y) continue
+            if (w.isInvisible || abs(w.y - b.y) >= SAME_Y) continue
             val d = hypot(w.x - b.x, w.z - b.z)
             if (d < cd) {
                 cd = d
@@ -151,9 +173,75 @@ object Sven {
         }
         if (hidden != -1) {
             val w = lvl.getEntity(hidden)
-            val d = if (w == null) 99.0 else hypot(w.x - b.x, w.z - b.z)
-            away = if (d > LEAVE) away + 1 else 0
-            if (away >= 10) hidden = -1
+            if (w == null || w.isInvisible) {
+                hidden = -1
+            } else {
+                val d = hypot(w.x - b.x, w.z - b.z)
+                away = if (d > LEAVE) away + 1 else 0
+                if (away >= 10) hidden = -1
+            }
+        }
+    }
+
+    // predict where the boss will go
+    private fun predict(lvl: ClientLevel, b: Entity) {
+        val px = prevX
+        val pz = prevZ
+        prevX = b.x
+        prevZ = b.z
+        if (hidden != -1 || px.isNaN()) {
+            predicted = -1
+            aimId = -1
+            aimTicks = 0
+            return
+        }
+        val vx = b.x - px
+        val vz = b.z - pz
+        val spd = hypot(vx, vz)
+        if (spd < FLY_SPD) {
+            aimId = -1
+            aimTicks = 0
+            if (lvl.getEntity(predicted)?.isInvisible != false) predicted = -1
+            return
+        }
+        var best = -1
+        var bestCos = -1.0
+        var secondCos = -1.0
+        for (id in pack) {
+            val w = lvl.getEntity(id) ?: continue
+            if (w.isInvisible || b.y - w.y <= 0.4) continue
+            val dx = w.x - b.x
+            val dz = w.z - b.z
+            val d = hypot(dx, dz)
+            if (d !in 0.8..16.0) continue
+            val cos = (vx * dx + vz * dz) / (spd * d)
+            if (cos > bestCos) {
+                secondCos = bestCos
+                bestCos = cos
+                best = id
+            } else if (cos > secondCos) {
+                secondCos = cos
+            }
+        }
+        if (best != -1 && bestCos >= FLY_COS && bestCos - secondCos >= 0.25) {
+            aimTicks = if (best == aimId) aimTicks + 1 else 1
+            aimId = best
+            if (aimTicks >= 2) predicted = best
+        } else {
+            aimId = -1
+            aimTicks = 0
+        }
+        if (predicted != -1 && lvl.getEntity(predicted)?.isInvisible != false) predicted = -1
+    }
+
+    private fun readHP(tag: String): Float? {
+        val m = MAX_HP.find(tag) ?: return null
+        val v = m.groupValues[1].replace(",", "").toFloatOrNull() ?: return null
+        return when (m.groupValues[2]) {
+            "k", "K" -> v * 1_000f
+            "m", "M" -> v * 1_000_000f
+            "b", "B" -> v * 1_000_000_000f
+            else -> v
         }
     }
 
