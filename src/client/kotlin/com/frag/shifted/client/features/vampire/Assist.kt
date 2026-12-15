@@ -58,7 +58,9 @@ object Assist {
         val now = System.currentTimeMillis()
         for ((boss, group) in pops.filter { it.body.health < it.hp }.groupBy { it.boss }) {
             val at = group.minOf { it.at }
-            if (at - (landedAt[boss] ?: 0L) < COOLDOWN_MS || clicks[boss].orEmpty().none { at - it in CLICK_MS }) continue
+            val q = clicks[boss] ?: continue
+            if (at - (landedAt[boss] ?: 0L) < COOLDOWN_MS || q.none { at - it in CLICK_MS }) continue
+            q.removeIf { at - it >= CLICK_MS.first }
             // two numbers at once, one is yours, so we take the smallest one here
             dealt.merge(boss, group.minOf { it.value }, Double::plus)
             hits.merge(boss, 1, Int::plus)

@@ -7,6 +7,7 @@ import com.frag.shifted.client.gui.ImportFlow
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.gui.widgets.ColorPicker
 import com.frag.shifted.client.gui.widgets.PageBtn
+import com.frag.shifted.client.gui.widgets.Segmented
 import com.frag.shifted.client.gui.widgets.Stepper
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
@@ -42,6 +43,11 @@ class SettingsPage(private val screen: Screen) : Page {
     private val hudPosTitle = "Hud positions"
     private val editHud = PageBtn("Edit Hud positions") { Minecraft.getInstance().gui.setScreen(HudEditScreen(screen)) }
 
+    private val updateTitle = "Update checker"
+    private val update = Segmented(listOf("Off", "On"), if (ConfManager.config.general.updateCheck) 1 else 0) {
+        ConfManager.config.general.updateCheck = it == 1
+    }.apply { w = 100 }
+
     private val shareTitle = "Share settings"
     private val exportBtn = PageBtn("Export") { ImportFlow.export() }.apply { w = 70 }
     private val importBtn = PageBtn("Import") { ImportFlow.fromClipboard() }.apply { w = 70 }
@@ -50,7 +56,7 @@ class SettingsPage(private val screen: Screen) : Page {
     private val undoBtn = PageBtn("Undo") { ImportFlow.undo() }.apply { w = 70 }
 
     // page \\
-    override fun options() = listOf(accentTitle, backgroundTitle, hudOpacityTitle, hudPosTitle, shareTitle, undoTitle)
+    override fun options() = listOf(accentTitle, backgroundTitle, hudOpacityTitle, hudPosTitle, updateTitle, shareTitle, undoTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -62,7 +68,12 @@ class SettingsPage(private val screen: Screen) : Page {
         editHud.y = row.ctrlY
         editHud.draw(ctx, font, mouseX, mouseY, dt)
 
-        val y = drawShare(ctx, font, left, right, row.bottom + 14, mouseX, mouseY, dt)
+        val u = Rows.option(ctx, font, left, right, row.bottom + 14, updateTitle, "checks github for new versions", update.w, update.h)
+        update.x = u.ctrlX
+        update.y = u.ctrlY
+        update.draw(ctx, font, mouseX, mouseY, dt)
+
+        val y = drawShare(ctx, font, left, right, u.bottom + 14, mouseX, mouseY, dt)
         return if (ConfManager.canUndo()) drawUndo(ctx, font, left, right, y, mouseX, mouseY, dt) else y
     }
 
@@ -152,6 +163,6 @@ class SettingsPage(private val screen: Screen) : Page {
     // input \\
     override fun click(mx: Double, my: Double): Boolean =
         presetClick(mx, my) || accentPicker.click(mx, my) || backgroundPicker.click(mx, my) || hudOpacity.click(mx, my) ||
-                editHud.click(mx, my) || exportBtn.click(mx, my) || importBtn.click(mx, my) ||
+                editHud.click(mx, my) || update.click(mx, my) || exportBtn.click(mx, my) || importBtn.click(mx, my) ||
                 (ConfManager.canUndo() && undoBtn.click(mx, my))
 }

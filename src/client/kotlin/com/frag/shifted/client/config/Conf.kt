@@ -42,6 +42,7 @@ class Conf {
         var accent: Int? = null
         var background: Int? = null
         var hudOpacity = 100 // percent 100 = default look
+        var updateCheck = true
     }
 
     class Ubik {
