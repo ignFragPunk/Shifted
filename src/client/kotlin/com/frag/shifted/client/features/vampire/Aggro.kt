@@ -43,7 +43,7 @@ object Aggro {
     // state \\
     private val facing = HashMap<Int, Int>()
     private val hit = HashSet<Int>()
-    private val forgot = HashSet<Int>()
+    private val forgot = HashMap<Int, Int>()
     private val joined = HashSet<Int>() // its mechanics hit you
     private val lastOn = HashMap<Int, Long>()
     private val heldAt = HashMap<Int, Long>()
@@ -69,7 +69,7 @@ object Aggro {
 
     private fun onChat(text: String) {
         if (DIED.containsMatchIn(text)) {
-            forgot += hit
+            for (id in hit) forgot[id] = Assist.hits(id)
             hit.clear()
             facing.clear()
             joined.clear()
@@ -85,10 +85,7 @@ object Aggro {
         val boss = BossTracker.bosses.firstOrNull { b ->
             lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) } == target
         }
-        if (boss != null) {
-            hit += boss.id
-            forgot -= boss.id
-        }
+        if (boss != null) hit += boss.id
         if (boss != null || target !is ArmorStand) Assist.click(boss?.id, stake)
     }
 
@@ -108,14 +105,24 @@ object Aggro {
         for (b in BossTracker.bosses) {
             if (b.owner == me.name.string) continue
             val body = lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) }
-            val share = if (cfg.aggroLoot) Assist.parts(b, body?.distanceTo(me) ?: 0f) else emptyList()
+            val dist = body?.distanceTo(me)
+            val share = if (cfg.aggroLoot) Assist.parts(b, dist ?: 0f) else emptyList()
             val bar = if (cfg.aggroLoot) Assist.progress(b) else null
+            val at = forgot[b.id]
+            if (at != null && Assist.hits(b.id) > at) forgot.remove(b.id)
             if (b.id in forgot) {
-                val died = listOf("you died · hit it again" to Theme.HUD_HINT)
-                if (cfg.aggroAlert) toast(b, if (share.isEmpty()) died else died + (" · " to Theme.HUD_HINT) + share, bar)
+                if (cfg.aggroAlert) {
+                    if (cfg.aggroLoot && Assist.done(b)) {
+                        toast(b, listOf("you died · hit it again for lootshare" to Theme.DANGER), edge = Theme.DANGER)
+                    } else {
+                        val died = listOf("you died · hit it again" to Theme.HUD_HINT)
+                        toast(b, if (share.isEmpty()) died else died + (" · " to Theme.HUD_HINT) + share, bar)
+                    }
+                }
                 continue
             }
             if (b.id !in hit) continue
+            if (b.id !in joined && Assist.aggroed(b)) join(b.id, dist ?: Float.MAX_VALUE, now)
             val on = body != null && !body.isDeadOrDying && "MANIA" !in b.mechanics && onMe(body, me)
             if (on) lastOn[b.id] = now
             val n = if (on) (facing[b.id] ?: 0) + 1 else 0
@@ -139,6 +146,7 @@ object Aggro {
         joined.retainAll(ids)
         lastOn.keys.retainAll(ids)
         heldAt.keys.retainAll(ids)
+        forgot.keys.retainAll(ids)
         if (!cfg.aggroAdopt || adopted !in ids) adopted = -1
         leave(lvl.getEntity(adopted)?.distanceTo(me), now)
     }
@@ -156,10 +164,14 @@ object Aggro {
         val (b, dist) = BossTracker.bosses.filter { it.id in hit }
             .map { b -> b to (lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) }?.distanceTo(me) ?: Float.MAX_VALUE) }
             .minByOrNull { it.second } ?: return
-        joined += b.id
+        join(b.id, dist)
+    }
+
+    private fun join(id: Int, dist: Float, now: Long = System.currentTimeMillis()) {
+        joined += id
         if (ConfManager.config.bosses.aggroAdopt && adopted == -1 && dist <= LEAVE) {
-            adopted = b.id
-            lastOn[b.id] = System.currentTimeMillis()
+            adopted = id
+            lastOn[id] = now
             farSince = 0L
         }
     }

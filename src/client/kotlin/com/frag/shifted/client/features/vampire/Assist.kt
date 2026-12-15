@@ -9,6 +9,7 @@ import kotlin.math.ceil
 object Assist {
 
     // constants \\
+    private const val AGGRO = 0.05 // 5% for aggro
     private const val SHARE = 0.10 // 10% for loot share
     private const val RANGE = 30
     private const val NEAR = 2.0
@@ -80,6 +81,14 @@ object Assist {
         hits.clear()
         health.clear()
         landedAt.clear()
+    }
+
+    fun hits(id: Int) = hits[id] ?: 0
+
+    fun aggroed(b: BossTracker.Boss): Boolean {
+        val done = dealt[b.id] ?: return false
+        val max = b.maxHp ?: return false
+        return done >= AGGRO * max
     }
 
     // the toast's lootshare part
