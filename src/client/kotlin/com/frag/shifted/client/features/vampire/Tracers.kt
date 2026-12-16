@@ -2,6 +2,7 @@ package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.features.slayers.Sven
 import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
@@ -32,6 +33,7 @@ import kotlin.math.sin
 object Tracers {
 
     private const val NEAR = 0.2
+    private const val WOLF_MID = 0.45
     private const val HOUND_MID = 0.9
     private const val SKULL_MID = 1.75
 
@@ -85,17 +87,21 @@ object Tracers {
 
     // lines \\
     private fun render(ctx: LevelRenderContext) {
-        if (!Location.onHypixel() || !Location.inRift()) return
+        if (!Location.onHypixel()) return
         val mc = Minecraft.getInstance()
         val lvl = mc.level ?: return
         val pt = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         val ends = ArrayList<Pair<Vec3, Int>>()
-        if (on("ICHOR")) for (e in BossTracker.ownIchors()) ends += ichorSkull(lvl, e).getPosition(pt).add(0.0, SKULL_MID, 0.0) to LandingBox.color("ICHOR")
-        if (on("KILLER SPRING")) for (e in BossTracker.ownSprings()) {
-            val p = e.getPosition(pt)
-            ends += Vec3(p.x, towerMid(p), p.z) to LandingBox.color("KILLER SPRING")
+        if (Location.inRift()) {
+            if (on("ICHOR")) for (e in BossTracker.ownIchors()) ends += ichorSkull(lvl, e).getPosition(pt).add(0.0, SKULL_MID, 0.0) to LandingBox.color("ICHOR")
+            if (on("KILLER SPRING")) for (e in BossTracker.ownSprings()) {
+                val p = e.getPosition(pt)
+                ends += Vec3(p.x, towerMid(p), p.z) to LandingBox.color("KILLER SPRING")
+            }
+            if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) ends += e.getPosition(pt).add(0.0, HOUND_MID, 0.0) to LandingBox.color("CLOTGOYLES")
+        } else if (ConfManager.config.slayers.svenTracer) {
+            Sven.target(lvl)?.let { ends += it.getPosition(pt).add(0.0, WOLF_MID, 0.0) to (0xFF000000.toInt() or Sven.GLOW) }
         }
-        if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) ends += e.getPosition(pt).add(0.0, HOUND_MID, 0.0) to LandingBox.color("CLOTGOYLES")
         if (ends.isEmpty()) return
 
         val camera = mc.gameRenderer.mainCamera()

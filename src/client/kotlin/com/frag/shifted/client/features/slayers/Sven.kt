@@ -25,7 +25,7 @@ object Sven {
     private const val FLY_SPD = 0.15
     private const val FLY_COS = 0.96
     private const val POLTERAGE = 33
-    private const val GLOW = 0xFF2020
+    const val GLOW = 0xFF2020
     const val SOUL = "Packmaster Soul"
     private const val STUN = "Vulnerable"
     private const val SPAWN_MS = 3000L
@@ -35,6 +35,7 @@ object Sven {
     // state \\
     private val pack = HashSet<Int>() // wolves' wolf ids
     private var boss = -1
+    private var bossVis = false
     private var maxHp = 0f
     private var synced = false
     private var hidden = -1
@@ -49,9 +50,23 @@ object Sven {
     private val lastD = DoubleArray(8)
 
     // glow \\
-    fun glowing(id: Int) = id == hidden || id == predicted
+    private fun glowId() = when {
+        hidden != -1 -> hidden
+        predicted != -1 -> predicted
+        bossVis -> boss
+        else -> -1
+    }
+    fun glowing(id: Int) = ConfManager.config.slayers.svenHighlight && id == glowId()
     fun glowColor(id: Int) = if (glowing(id)) GLOW else -1
     fun resetGlow(e: Entity) = e is Wolf && ConfManager.config.slayers.svenHighlight && Location.onHypixel() // thank you hypixel for adding unnecessary stuff, ts is a bs
+    fun target(lvl: ClientLevel): Entity? {
+        val id = when {
+            hidden != -1 -> hidden
+            predicted != -1 -> predicted
+            else -> boss
+        }
+        return if (id != -1) lvl.getEntity(id) else null
+    }
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
@@ -61,13 +76,15 @@ object Sven {
         val mc = Minecraft.getInstance()
         val lvl = mc.level
         val me = mc.player
-        if (lvl == null || me == null || !ConfManager.config.slayers.svenHighlight || !Location.onHypixel()) {
+        val sl = ConfManager.config.slayers
+        if (lvl == null || me == null || !(sl.svenHighlight || sl.svenTracer) || !Location.onHypixel()) {
             reset()
             return
         }
         forgetGone(lvl)
         learnPack(lvl, me.gameProfile.name() + "'s SLAYER BOSS")
         val b = lvl.getEntity(boss) as? LivingEntity ?: return
+        bossVis = !b.isInvisible
         if (b.health > 1024f) synced = true
         maxHp = maxOf(maxHp, b.health)
         if (synced && maxHp > 0f && b.health * 100 / maxHp <= POLTERAGE) {
@@ -91,6 +108,7 @@ object Sven {
     private fun reset() {
         pack.clear()
         boss = -1
+        bossVis = false
         maxHp = 0f
         synced = false
         hidden = -1
