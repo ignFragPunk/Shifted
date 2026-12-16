@@ -11,6 +11,7 @@ import net.minecraft.world.entity.animal.wolf.Wolf
 import net.minecraft.world.entity.decoration.ArmorStand
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 // Sven Packmaster V
 object Sven {
@@ -24,6 +25,8 @@ object Sven {
     private const val LEAVE = 1.0
     private const val FLY_SPD = 0.15
     private const val FLY_COS = 0.96
+    private const val FLY_Y = 1.2
+    private const val PREDICT_MS = 1500L
     private const val POLTERAGE = 33
     const val GLOW = 0xFF2020
     const val SOUL = "Packmaster Soul"
@@ -40,9 +43,11 @@ object Sven {
     private var synced = false
     private var hidden = -1
     private var predicted = -1
+    private var predictedAt = 0L
     private var aimId = -1
     private var aimTicks = 0
     private var prevX = Double.NaN
+    private var prevY = Double.NaN
     private var prevZ = Double.NaN
     private var away = 0
     private var bossAt = 0L
@@ -204,8 +209,10 @@ object Sven {
     // predict where the boss will go
     private fun predict(lvl: ClientLevel, b: Entity) {
         val px = prevX
+        val py = prevY
         val pz = prevZ
         prevX = b.x
+        prevY = b.y
         prevZ = b.z
         if (hidden != -1 || px.isNaN()) {
             predicted = -1
@@ -214,12 +221,15 @@ object Sven {
             return
         }
         val vx = b.x - px
+        val vy = b.y - py
         val vz = b.z - pz
-        val spd = hypot(vx, vz)
-        if (spd < FLY_SPD) {
+        val spd = sqrt(vx * vx + vy * vy + vz * vz)
+        val now = System.currentTimeMillis()
+        if (predicted != -1 && (now - predictedAt > PREDICT_MS || lvl.getEntity(predicted)?.isInvisible != false)) predicted = -1
+        if (spd == 0.0) return
+        if (spd < FLY_SPD || vy >= -0.05) {
             aimId = -1
             aimTicks = 0
-            if (lvl.getEntity(predicted)?.isInvisible != false) predicted = -1
             return
         }
         var best = -1
@@ -227,12 +237,13 @@ object Sven {
         var secondCos = -1.0
         for (id in pack) {
             val w = lvl.getEntity(id) ?: continue
-            if (w.isInvisible || b.y - w.y <= 0.4) continue
+            if (w.isInvisible || b.y - w.y <= FLY_Y) continue
             val dx = w.x - b.x
+            val dy = w.y - b.y
             val dz = w.z - b.z
-            val d = hypot(dx, dz)
+            val d = sqrt(dx * dx + dy * dy + dz * dz)
             if (d !in 0.8..16.0) continue
-            val cos = (vx * dx + vz * dz) / (spd * d)
+            val cos = (vx * dx + vy * dy + vz * dz) / (spd * d)
             if (cos > bestCos) {
                 secondCos = bestCos
                 bestCos = cos
@@ -244,12 +255,14 @@ object Sven {
         if (best != -1 && bestCos >= FLY_COS && bestCos - secondCos >= 0.25) {
             aimTicks = if (best == aimId) aimTicks + 1 else 1
             aimId = best
-            if (aimTicks >= 2) predicted = best
+            if (aimTicks >= 2) {
+                predicted = best
+                predictedAt = now
+            }
         } else {
             aimId = -1
             aimTicks = 0
         }
-        if (predicted != -1 && lvl.getEntity(predicted)?.isInvisible != false) predicted = -1
     }
 
     private fun readHP(tag: String): Float? {
