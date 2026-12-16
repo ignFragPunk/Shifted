@@ -17,7 +17,7 @@ object Assist {
     private val NUMBER = Regex("""[^\w-]{0,2}(\d[\d,]*)[^\w]{0,2}""")
 
     // timings \\
-    private val CLICK_MS = 50L..600L
+    private val CLICK_MS = 20L..400L
     private const val COOLDOWN_MS = 520L
     private const val WAIT_MS = 500L
 
@@ -34,6 +34,7 @@ object Assist {
 
     fun click(boss: Int?, stake: Boolean) {
         if (boss == null) return clicks.clear()
+        if ((BossTracker.bosses.firstOrNull { it.id == boss }?.mechanics?.get("MANIA") ?: 0.0) > 0.6) return
         val now = System.currentTimeMillis()
         clicks.getOrPut(boss) { ArrayDeque() }.addLast(now)
         if (stake) stakeAt[boss] = now
