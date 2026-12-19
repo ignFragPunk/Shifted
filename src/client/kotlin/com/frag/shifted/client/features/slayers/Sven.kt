@@ -32,6 +32,7 @@ object Sven {
     const val SOUL = "Packmaster Soul"
     private const val STUN = "Vulnerable"
     private const val SPAWN_MS = 3000L
+    private const val DROP = 10
     private val WOLVES = listOf("Warrior Wolf", "Ranger Wolf", "Howling Wolf", "Explosive Wolf")
     private val MAX_HP = Regex("""/([\d,.]+)([kKmMbB]?)❤""")
 
@@ -53,6 +54,7 @@ object Sven {
     private var bossAt = 0L
     private val lastId = IntArray(8) { -1 }
     private val lastD = DoubleArray(8)
+    private val nOwn = HashMap<Int, Int>()
 
     // glow \\
     private fun glowId() = when {
@@ -124,6 +126,7 @@ object Sven {
         bossAt = 0L
         away = 0
         lastId.fill(-1)
+        nOwn.clear()
     }
 
     private fun forgetGone(lvl: ClientLevel) {
@@ -147,8 +150,22 @@ object Sven {
             if (e is Wolf) wolves += e
             if (e is ArmorStand) {
                 val n = e.customName?.string ?: continue
-                if (mine in n) owners += e else if ("☠" in n) stands += e
+                if ("'s SLAYER BOSS" in n) owners += e else if ("☠" in n) stands += e
             }
+        }
+        // someone else's boss spawned on ours ? then drop their wolves
+        for (id in pack + boss) {
+            val w = lvl.getEntity(id) ?: continue
+            val o = ownerOf(w, owners, wolves)
+            val n = if (o != null && mine !in o) (nOwn[id] ?: 0) + 1 else 0
+            nOwn[id] = n
+            if (n < DROP) continue
+            if (id == boss) {
+                reset()
+                break
+            }
+            pack -= id
+            nOwn -= id
         }
         for (s in stands) {
             val n = s.customName?.string ?: continue
@@ -157,7 +174,7 @@ object Sven {
             val w = wolves.filter { it.id !in pack && it.id != boss && s.y - it.y in 0.3..3.0 }
                 .minByOrNull { sq(it.x - s.x) + sq(it.z - s.z) } ?: continue
             if (sq(w.x - s.x) + sq(w.z - s.z) >= TAG_XZ) continue
-            if (owners.none { sq(it.x - w.x) + sq(it.z - w.z) < 0.5 && it.y > w.y }) continue
+            if (ownerOf(w, owners, wolves)?.contains(mine) != true) continue
             if (soul) {
                 if (boss == -1) {
                     boss = w.id
@@ -263,6 +280,18 @@ object Sven {
             aimId = -1
             aimTicks = 0
         }
+    }
+
+    // which tag is right above the wolf, 2 tags on the same spot ? hypixel spawns them in the same order as the wolves
+    private fun ownerOf(w: Entity, owners: List<ArmorStand>, wolves: List<Wolf>): String? {
+        val near = owners.filter { it.y > w.y && sq(it.x - w.x) + sq(it.z - w.z) < 0.5 }.sortedBy { sq(it.x - w.x) + sq(it.z - w.z) }
+        val a = near.getOrNull(0) ?: return null
+        val d = sq(a.x - w.x) + sq(a.z - w.z)
+        val tags = near.filter { sq(it.x - w.x) + sq(it.z - w.z) - d < 0.01 }.sortedBy { it.id }
+        if (tags.all { it.customName?.string == a.customName?.string }) return a.customName?.string
+        val twins = wolves.filter { abs(it.y - w.y) < 0.5 && sq(it.x - w.x) + sq(it.z - w.z) < 0.01 }.sortedBy { it.id }
+        if (twins.size != tags.size) return null
+        return tags.getOrNull(twins.indexOf(w))?.customName?.string
     }
 
     private fun readHP(tag: String): Float? {
