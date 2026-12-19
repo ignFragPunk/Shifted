@@ -24,7 +24,9 @@
     "ItemGlowMixin",
     "OutlineDepthMixin",
     "ServerTickMixin",
-    "PingMixin"
+    "PingMixin",
+    "SubtitleMixin",
+    "SwingSoundMixin"
   ],
   "injectors": {
     "defaultRequire": 1

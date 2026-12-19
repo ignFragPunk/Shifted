@@ -68,6 +68,11 @@ class VampirePage : Page {
     private val maniaHelp = Segmented(listOf("Off", "On"), if (bosses.maniaHelper) 1 else 0) { bosses.maniaHelper = it == 1 }
         .apply { w = 100 }
 
+    // impel right click warning \\
+    private val impelTitle = "Impel right click"
+    private val impelWarn = Segmented(listOf("Off", "On"), if (bosses.impelWarn) 1 else 0) { bosses.impelWarn = it == 1 }
+        .apply { w = 100 }
+
     // aggro alert \\
     private val aggroTitle = "Aggro alert"
     private val aggroOn = Segmented(listOf("Off", "On"), if (bosses.aggroAlert) 1 else 0) { bosses.aggroAlert = it == 1 }
@@ -106,7 +111,7 @@ class VampirePage : Page {
     // page \\
     override fun options() =
         listOf(hudTitle, maniaTitle, "Ichor early warning", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, aggroTitle, adoptTitle, warnTitle, lootTitle,) +
+            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, aggroTitle, adoptTitle, warnTitle, lootTitle,) +
                 Bloodfiend.MECHANICS.map { it.label } +
                 listOf(castTitle) + casts.map { "${it.title} broadcast" }
 
@@ -172,7 +177,12 @@ class VampirePage : Page {
         maniaHelp.y = row.ctrlY
         Rows.drawText(ctx, font, left, top, helpTitle, row)
         maniaHelp.draw(ctx, font, mouseX, mouseY, dt)
-        return row.bottom + 14
+        val r2 = Rows.option(ctx, font, left, right, row.bottom + 14, impelTitle,
+            "warns to right click when an entity is in your crosshair during a click impel", impelWarn.w, impelWarn.h)
+        impelWarn.x = r2.ctrlX
+        impelWarn.y = r2.ctrlY
+        impelWarn.draw(ctx, font, mouseX, mouseY, dt)
+        return r2.bottom + 14
     }
 
     private fun drawAggro(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -257,7 +267,7 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || aggroOn.click(mx, my) ||
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || aggroOn.click(mx, my) ||
                 (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) ||
                 adoptOn.click(mx, my) || castOn.click(mx, my) ||
                 (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) ||

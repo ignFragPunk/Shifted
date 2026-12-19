@@ -61,7 +61,8 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
         }
         if (m.key != "MANIA") return "${m.label} ${num(secs)}s"
         val full = if (left() == null) 25.7 else maxOf(ManiaWarning.length, secs)
-        return "${m.label} ${num(secs)}/${num(full)}s"
+        val base = "${m.label} ${num(secs)}/${num(full)}s"
+        return if (ManiaWarning.active()) "$base · LAST RING SAFE" else base
     }
 
     // the prediction
@@ -71,15 +72,18 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
         if (left() == null && predicted() != null) return Theme.HUD_HINT
         val secs = left() ?: PREVIEW
         return when {
-            m.key == "MANIA" && ManiaWarning.active() -> Theme.READY
-            secs <= SOON && m.key != "CLOTGOYLES" && System.currentTimeMillis() / 150 % 2 == 0L -> 0xFFFFFFFF.toInt()
+            m.key == "MANIA" && ManiaWarning.active() -> if (secs <= 1.0 && blink()) 0xFFFFFFFF.toInt() else Theme.READY
+            secs <= SOON && m.key != "CLOTGOYLES" && m.key != "IMPEL" && blink() -> 0xFFFFFFFF.toInt()
             else -> Theme.OPAQUE or (bosses.colors[m.key] ?: m.color)
         }
     }
 
     private fun num(v: Double) = String.format(Locale.ROOT, "%.1f", v)
 
+    private fun blink() = System.currentTimeMillis() / 150 % 2 == 0L
+
     override fun width() = mc.font.width(text()) + (suffix()?.let { mc.font.width(it) } ?: 0)
+
     override fun height() = 9
 
     override fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int) {

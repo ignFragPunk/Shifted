@@ -69,7 +69,7 @@ class Conf {
         var svenHighlight = true
         var svenTracer = true
         var clickOrder = false // fixes the f***ing vanilla bug where a click + hotbar switch on the same tick uses the click on the switched slot
-        // died to ts 100 times ty mojang
+                               // died to ts 100 times ty mojang
     }
 
     class Items {
@@ -94,6 +94,7 @@ class Conf {
         var springBox = false // box where spring towers will land
         var tracers = mutableSetOf<String>()
         var maniaHelper = false // highlight mania safe blocks
+        var impelWarn = false // warn to right click when an entity blocks a click impel
         var aggroAlert = false
         var aggroAdopt = false
         var aggroWarn = true

@@ -177,9 +177,9 @@ object LootShare {
         if (piles.isEmpty()) return null
         val others = deaths.filter { it !== death && abs(it.at - death.at) <= 2 * tickMs.get() }
         if (others.isEmpty() && piles.size == 1) return piles[0]
-        val near = piles.filter { within(death.pos, centre(it), side.get(), up.get()) }
+        val near = piles.filter { within(death.pos, center(it), side.get(), up.get()) }
         if (near.size != 1) return null
-        if (others.any { within(it.pos, centre(near[0]), 2 * side.get(), 2 * up.get()) }) return null // theirs too
+        if (others.any { within(it.pos, center(near[0]), 2 * side.get(), 2 * up.get()) }) return null // theirs too
         return near[0]
     }
 
@@ -198,7 +198,7 @@ object LootShare {
         val window = SEARCH * tickMs.get()
         if (deaths.any { it !== death && abs(it.at - death.at) <= window }) return
         val pile = piles(death, window).singleOrNull() ?: return
-        val c = centre(pile)
+        val c = center(pile)
         val s = hypot(death.pos.x - c.x, death.pos.z - c.z)
         val u = abs(death.pos.y - c.y)
         if (s > LEARN_CAP || u > LEARN_CAP) return
@@ -210,7 +210,7 @@ object LootShare {
 
     private fun within(a: Vec3, b: Vec3, h: Double, v: Double) = hypot(a.x - b.x, a.z - b.z) <= h && abs(a.y - b.y) <= v
 
-    private fun centre(pile: List<Ground>) = Vec3(pile.sumOf { it.pos.x } / pile.size, pile.sumOf { it.pos.y } / pile.size, pile.sumOf { it.pos.z } / pile.size)
+    private fun center(pile: List<Ground>) = Vec3(pile.sumOf { it.pos.x } / pile.size, pile.sumOf { it.pos.y } / pile.size, pile.sumOf { it.pos.z } / pile.size)
 
     private fun nameOf(e: ItemEntity) = DropData.key(DropData.book(e.item.hoverName.string))
 
