@@ -35,7 +35,7 @@ object DepthGlow {
     fun mark(color: Int) = color and 0xFFFFFF or (MARK shl 24)
     fun marked(color: Int) = color ushr 24 == MARK
 
-    // the same outline, hidden behind blocks
+    // hidden behind blocks
     fun of(outline: RenderType): RenderType {
         used = true
         return types.getOrPut(outline) {

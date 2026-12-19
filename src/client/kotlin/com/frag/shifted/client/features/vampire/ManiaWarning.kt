@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 
-// a ping when mania reaches the end
+// a ping + state when mania reaches the end
 object ManiaWarning {
     private const val LAST_RING = 2.0
 

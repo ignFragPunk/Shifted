@@ -16,7 +16,8 @@ object Toasts {
     private const val EDGE = 6
     private const val GAP = 8
     private const val PAD = 8
-    private const val H = 32
+    private const val STRIP = 2 // left color strip
+    private const val H = 38
     private const val MIN_W = 110
     private const val MAX = 4
     private const val LINGER = 2000L
@@ -69,28 +70,29 @@ object Toasts {
 
     private fun drawToast(ctx: GuiGraphicsExtractor, t: Toast, age: Long) {
         val font = Minecraft.getInstance().font
-        val w = maxOf(MIN_W, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2
+        val w = maxOf(MIN_W, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2 + STRIP
         val x = ctx.guiWidth() - EDGE - w + ((w + EDGE) * (1f - slideIn(t, age))).toInt()
         val y = t.y.toInt()
+        val inner = x + PAD + STRIP
         ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, Theme.HUD_OUTLINE)
         ctx.fill(x, y, x + w, y + H, Theme.hudBg(0xE0))
         Fx.glass(ctx, x, y, x + w, y + H, 18)
-        ctx.fill(x, y, x + 2, y + H, t.edge)
-        ctx.text(font, t.title, x + PAD, y + 6, Theme.HUD_ACCENT)
-        var tx = x + PAD
+        ctx.fill(x, y, x + STRIP, y + H, t.edge)
+        ctx.text(font, t.title, inner, y + 6, Theme.HUD_ACCENT)
+        var tx = inner
         for ((s, c) in t.parts) {
-            ctx.text(font, s, tx, y + 17, c)
+            ctx.text(font, s, tx, y + 18, c)
             tx += font.width(s)
         }
-        val barW = w - PAD * 2
+        val barW = w - PAD * 2 - STRIP
         if (t.key != null) {
             val f = t.bar ?: return
-            ctx.fill(x + PAD, y + H - 5, x + PAD + barW, y + H - 3, 0x30FFFFFF)
-            ctx.fill(x + PAD, y + H - 5, x + PAD + (barW * f).toInt(), y + H - 3, if (f >= 1f) Theme.READY else Theme.HUD_ACCENT)
+            ctx.fill(inner, y + H - 8, inner + barW, y + H - 6, 0x30FFFFFF)
+            ctx.fill(inner, y + H - 8, inner + (barW * f).toInt(), y + H - 6, if (f >= 1f) Theme.READY else Theme.HUD_ACCENT)
             return
         }
         val left = 1f - (age - SLIDE).coerceIn(0L, t.ms) / t.ms.toFloat()
-        ctx.fill(x + PAD, y + H - 5, x + PAD + (barW * left).toInt(), y + H - 3, Theme.HUD_ACCENT)
+        ctx.fill(inner, y + H - 8, inner + (barW * left).toInt(), y + H - 6, Theme.HUD_ACCENT)
     }
 
     private fun slideIn(t: Toast, age: Long): Float = when {

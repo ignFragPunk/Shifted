@@ -13,7 +13,6 @@ import java.util.Optional
 // shows your renamed item names in tooltips + the hotbar and drop
 object ItemRenamer {
 
-
     private val CODE = Regex("§([0-9a-fk-or])", RegexOption.IGNORE_CASE)
     private val STARS = Regex("[✪➊➋➌➍➎]")
     private val OWN_LINE = Regex("""^\s*(?:(?:[A-Z]+ )*DROP!\s|You summoned your |You despawned your |Autopet equipped your )""")

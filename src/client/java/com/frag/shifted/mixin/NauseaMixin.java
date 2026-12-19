@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+// blocks nausea
 @Mixin(ClientPacketListener.class)
 public class NauseaMixin {
     @Inject(method = "handleUpdateMobEffect", at = @At("HEAD"), cancellable = true)

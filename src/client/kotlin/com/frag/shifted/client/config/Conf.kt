@@ -94,6 +94,7 @@ class Conf {
         var springBox = false // box where spring towers will land
         var tracers = mutableSetOf<String>()
         var maniaHelper = false // highlight mania safe blocks
+        var impelWarn = false // warn to right click when an entity blocks a click impel
         var aggroAlert = false
         var aggroAdopt = false
         var aggroWarn = true

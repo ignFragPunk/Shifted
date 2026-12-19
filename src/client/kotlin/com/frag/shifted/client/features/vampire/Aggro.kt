@@ -15,7 +15,6 @@ import net.minecraft.util.Mth
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
 import kotlin.math.atan2
 
@@ -24,7 +23,7 @@ object Aggro {
 
     // text \\
     private val DIED = Regex("""^☠ You """) // after dying the boss needs a new hit to target you
-    private val HURT = Regex("""^Took .+ from (?:Twinclaws|Mania|Impel)!""")
+    private val HURT = Regex("""^Took .+ from Impel!""")
     private val IMPEL = Regex("""^Impel: """) // only players in the fight get it
 
     // constants \\
@@ -44,7 +43,7 @@ object Aggro {
     private val facing = HashMap<Int, Int>()
     private val hit = HashSet<Int>()
     private val forgot = HashMap<Int, Int>()
-    private val joined = HashSet<Int>() // its mechanics hit you
+    private val joined = HashSet<Int>() // boss mechanics hit you
     private val lastOn = HashMap<Int, Long>()
     private val heldAt = HashMap<Int, Long>()
     private var farSince = 0L
@@ -61,7 +60,7 @@ object Aggro {
             if (Location.onHypixel() && IMPEL.containsMatchIn(text.string.replace(Sidebar.COLOR, ""))) join()
         }
         AttackEntityCallback.EVENT.register { player, _, hand, target, _ ->
-            onAttack(target, player.getItemInHand(hand).hoverName.string.contains("Stake"))
+            onAttack(target, player.getItemInHand(hand).hoverName.string)
             InteractionResult.PASS
         }
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
@@ -80,13 +79,17 @@ object Aggro {
         if (HURT.containsMatchIn(text)) join()
     }
 
-    private fun onAttack(target: Entity, stake: Boolean) {
+    private fun onAttack(target: Entity, weapon: String) {
+        if (!Location.inRift()) return
         val lvl = Minecraft.getInstance().level ?: return
+        Assist.probe(target)
         val boss = BossTracker.bosses.firstOrNull { b ->
             lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) } == target
         }
-        if (boss != null) hit += boss.id
-        if (boss != null || target !is ArmorStand) Assist.click(boss?.id, stake)
+        if (boss != null) {
+            hit += boss.id
+            Assist.click(boss.id, weapon)
+        }
     }
 
     private fun tick(client: Minecraft) {
@@ -155,7 +158,7 @@ object Aggro {
         if (line.isNotEmpty()) Toasts.hold("aggro${b.id}", "${b.owner}'s boss", line, bar, edge)
     }
 
-    // a mechanic hit you, so you're in its fight
+    // a mechanic hit you, so that means you have entered the boss fight
     private fun join() {
         val mc = Minecraft.getInstance()
         val lvl = mc.level ?: return

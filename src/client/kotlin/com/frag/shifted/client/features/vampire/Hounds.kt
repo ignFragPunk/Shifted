@@ -7,7 +7,6 @@ import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 object Hounds {
 
@@ -17,6 +16,7 @@ object Hounds {
     private const val HEAD = 3.0
     private const val LAND = 1.0
     private const val MIN_PUFFS = 4
+    private const val RISE = 0.18 // first puff rises 0.22
     private const val FALL = 1.39
     private const val REVIVE_DIST = 0.5
 
@@ -25,19 +25,9 @@ object Hounds {
         0.502, 0.556, 0.609, 0.661, 0.711, 0.759, 0.805, 0.847, 0.885, 0.919, 0.948, 0.972, 0.989, 1.0,
     )
 
-    private class Trail(val x0: Double, val y0: Double, val z0: Double, var last: Long, val mine: Boolean) {
-        var x = x0
-        var y = y0
-        var z = z0
-        var n = 1
-        var sx = 0.0
-        var sz = 0.0
-        var ff = 0.0
-    }
-
     private class Grave(var x: Double, var y: Double, var z: Double)
 
-    private val trails = ArrayList<Trail>()
+    private val trails = ArrayList<PuffTrail>()
     private val mine = HashSet<Int>() // own hounds' entity ids
     private val graves = ArrayList<Grave>() // where dead clots are
     private val dying = HashMap<Int, Grave>()
@@ -60,19 +50,12 @@ object Hounds {
     fun onPuff(x: Double, y: Double, z: Double) {
         val now = System.currentTimeMillis()
         trails.removeIf { now - it.last > GAP_MS }
-        val t = trails.filter { now - it.last <= GAP_MS && dist(it, x, y, z) < STEP }.minByOrNull { dist(it, x, y, z) }
+        val t = trails.filter { it.d3(x, y, z) < STEP * STEP }.minByOrNull { it.d3(x, y, z) }
         if (t != null) {
-            val f = FRAC[minOf(t.n, FRAC.size - 1)]
-            t.sx += f * (x - t.x0)
-            t.sz += f * (z - t.z0)
-            t.ff += f * f
-            t.n++
-            t.x = x
-            t.y = y
-            t.z = z
+            t.add(x, y, z, FRAC, RISE)
             t.last = now
         } else {
-            trails += Trail(x, y, z, now, BossTracker.atMyBoss(x, y, z, HEAD))
+            trails += PuffTrail(x, y, z, now, BossTracker.atMyBoss(x, y, z, HEAD))
         }
     }
 
@@ -93,7 +76,7 @@ object Hounds {
     fun landings(): List<Vec3> {
         val now = System.currentTimeMillis()
         trails.removeIf { now - it.last > GAP_MS }
-        return trails.filter { it.mine }.mapNotNull { landing(it) }
+        return trails.filter { it.mine && it.n >= MIN_PUFFS }.mapNotNull { it.landing(0.0, FALL) }
     }
 
     fun ownHounds(): List<Entity> {
@@ -121,20 +104,5 @@ object Hounds {
             false
         }
         return mine.size
-    }
-
-    // math \\
-    private fun landing(t: Trail): Vec3? {
-        if (t.n < MIN_PUFFS || t.ff <= 0.0) return null
-        val x = t.x0 + t.sx / t.ff
-        val z = t.z0 + t.sz / t.ff
-        return Vec3(x, LandingBox.floor(x, z, t.y0, t.y0 - FALL), z)
-    }
-
-    private fun dist(t: Trail, x: Double, y: Double, z: Double): Double {
-        val dx = t.x - x
-        val dy = t.y - y
-        val dz = t.z - z
-        return sqrt(dx * dx + dy * dy + dz * dz)
     }
 }

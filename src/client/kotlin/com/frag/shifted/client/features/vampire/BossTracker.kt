@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
+import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.Vec3
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -31,13 +32,20 @@ object BossTracker {
     private const val ICHOR_EVERY = 14_000L
     private const val AFTER_MANIA = 2_400L
     private const val MANIA_MS = 25_700L
+    private const val ICHOR_HP = 0.8 // first ichor is above 80%
+    private const val MANIA_HP = 0.7 // mania 1 = 80%, mania 2 = 60%, etc...
     private const val STONEWRATH_UP = 8_000L // stonewrath are this long in the air
-    private const val SPRING_FLIGHT_MS = 1_500L // lands after and between 1.45-1.5 s
-    private val SPRING_STEPS = doubleArrayOf(0.066, 0.099, 0.179, 0.226, 0.332, 0.387, 0.500, 0.561, 0.672, 0.728, 0.825, 0.870, 0.940, 0.967, 1.0)
-    private const val SPRING_MIN = 5.9
-    private const val SPRING_MAX = 8.0
-    private const val SPRING_LIFT = 0.3
-    private const val SPRING_SHOW = 3 // server updates before the box shows
+    private const val SPRING_STEP = 0.75 // max move between two puffs
+    private const val SPRING_GAP_MS = 500L
+    private const val SPRING_HEAD = 3.0
+    private const val SPRING_SHOW = 4 // puffs before the box shows
+    private const val SPRING_RISE = 0.33 // first puff rises 0.38
+    private const val SPRING_DY = 0.7 // smoke is 1.7 over the stand
+    private const val SPRING_FALL = 0.94
+    private val SPRING_FRAC = doubleArrayOf(
+        0.0, 0.004, 0.017, 0.037, 0.064, 0.097, 0.136, 0.179, 0.227, 0.277, 0.331, 0.387, 0.445,
+        0.503, 0.561, 0.617, 0.673, 0.727, 0.777, 0.825, 0.869, 0.908, 0.941, 0.968, 0.987, 1.0,
+    )
     private const val HEAD_DY = 0.6
     private const val FEET_DY = 2.4
     private const val ICHOR_DY = 1.0
@@ -69,6 +77,7 @@ object BossTracker {
     private val healths = HashMap<Int, String>()
     private val barOf = HashMap<Int, Int>()
     private val healthOf = HashMap<Int, Int>()
+    private val bodyOf = HashMap<Int, Int>()
     private val ichorEnds = HashMap<Int, Long>() // when that specific tag timer ends
     private val barTicks = HashMap<Int, Long>()
 
@@ -78,14 +87,11 @@ object BossTracker {
 
     private var bodyId = -1 // boss's body
 
-    // spring towers
+    // spring towers \\
     // where and when each spawned
-    private class Tower(val x: Double, val y: Double, val z: Double, val born: Long, var left: Double, var mine: Boolean = false) {
-        var dist = 0.0
-        var lastH = -1.0
-        var updates = 0
-    }
+    private class Tower(val x: Double, val y: Double, val z: Double, val born: Long, var left: Double, var mine: Boolean = false)
     private val towers = HashMap<Int, Tower>()
+    private val springTrails = ArrayList<PuffTrail>()
     private var springStart = 0L
 
     // ichors \\
@@ -93,7 +99,8 @@ object BossTracker {
     private val ichors = HashMap<Int, Ichor>()
     private var ichorDue = 0L
     private var ichorBar = -1.0
-    private val ichorCasts = ArrayList<Long>()
+    private var ichorCast = 0L
+    private var ichorFirst = false
     private var ichorBoss = -1
     private class Heart(val at: Long, val x: Double, val z: Double)
     private val hearts = ArrayDeque<Heart>()
@@ -128,9 +135,11 @@ object BossTracker {
         val raw = bosses.firstOrNull { it.id == tagId }
         own = raw?.takeIf { it.owner == me }
         if (raw == null) bodyId = -1 // found no boss to track ¯\_(ツ)_/¯
-        if (raw != null && raw.id != ichorBoss) {
-            ichorCasts.clear()
-            ichorBoss = raw.id
+        val id = tagId ?: -1
+        if (id != ichorBoss) {
+            ichorCast = 0L
+            ichorFirst = false
+            ichorBoss = id
             maniaEnd = 0L
             maniaBar = -1.0
             stonewrathAt = 0L
@@ -140,12 +149,12 @@ object BossTracker {
             bodyId = -1
             ichors.values.forEach { it.mine = false }
             towers.values.forEach { it.mine = false }
+            springTrails.clear()
             Hounds.newBoss()
         }
         raw?.let {
             lvl.getEntity(it.id)?.let { tag -> findBody(lvl, tag) }
             claimTowers(lvl, it)
-            followSprings(lvl)
             claimIchors(lvl, it)
         }
         mine = raw?.let { withEntities(it) }
@@ -155,7 +164,7 @@ object BossTracker {
 
     private fun forgetGone(lvl: ClientLevel) {
         for (map in listOf(owners, bars, healths, ichorEnds, barTicks)) map.keys.removeIf { lvl.getEntity(it) == null }
-        for (latch in listOf(barOf, healthOf)) latch.keys.removeIf { it !in owners }
+        for (latch in listOf(barOf, healthOf, bodyOf)) latch.keys.removeIf { it !in owners }
         towers.keys.removeIf { lvl.getEntity(it) == null }
         ichors.keys.removeIf { lvl.getEntity(it) == null }
         spawns.keys.removeIf { lvl.getEntity(it) == null }
@@ -168,17 +177,20 @@ object BossTracker {
         barTicks.clear()
         barOf.clear()
         healthOf.clear()
+        bodyOf.clear()
         healths.clear()
         bosses = emptyList()
         mine = null
         own = null
         towers.clear()
+        springTrails.clear()
         spawns.clear()
         springStart = 0L
         ichors.clear()
         ichorDue = 0L
         ichorBar = -1.0
-        ichorCasts.clear()
+        ichorCast = 0L
+        ichorFirst = false
         ichorBoss = -1
         Hounds.newBoss()
         bodyId = -1
@@ -278,10 +290,16 @@ object BossTracker {
 
     // body under nametag
     fun bodyUnder(lvl: ClientLevel, tag: Entity): LivingEntity? {
-        val me = Minecraft.getInstance().player
-        return lvl.entitiesForRendering()
-            .filter { it is LivingEntity && it !is ArmorStand && it !== me && abs(it.x - tag.x) < 0.8 && abs(it.z - tag.z) < 0.8 && tag.y - it.y in 0.5..4.0 }
-            .minByOrNull { d2(it, tag.x, tag.z) } as? LivingEntity
+        bodyOf[tag.id]?.let { lvl.getEntity(it) as? LivingEntity }?.let { return it }
+        val rift = Location.inRift()
+        return (lvl.entitiesForRendering()
+            .filter {
+                it is LivingEntity && it !is ArmorStand && it.id !in bodyOf.values &&
+                        (if (rift) it is Player && it.gameProfile.name().trim() == "Bloodfiend" else it !is Player) &&
+                        abs(it.x - tag.x) < 1.2 && abs(it.z - tag.z) < 1.2 && tag.y - it.y in 0.5..4.0
+            }
+            .minByOrNull { d2(it, tag.x, tag.z) } as? LivingEntity)
+            ?.also { bodyOf[tag.id] = it.id }
     }
 
     fun atMyBoss(x: Double, y: Double, z: Double, within: Double): Boolean {
@@ -339,7 +357,10 @@ object BossTracker {
         if (sb != null && sb != stonewrathBar) stonewrathAt = now + (sb * 1000).toLong()
         stonewrathBar = sb ?: -1.0
         val bar = me.mechanics["ICHOR"]
-        if (bar != null && ichorBar < 0) ichorCasts += now + (bar * 1000).toLong()
+        if (bar != null && ichorBar < 0) {
+            ichorFirst = if (me.maxHp != null) me.hp > me.maxHp * ICHOR_HP else ichorCast == 0L
+            ichorCast = now + (bar * 1000).toLong()
+        }
         ichorBar = bar ?: -1.0
         barOf[me.id]?.let { ichorEnds.remove(it) }?.let { ichorDue = it }
         if (ichorDue == 0L || serverTick < ichorDue + ICHOR_TICKS) return
@@ -382,12 +403,13 @@ object BossTracker {
     }
 
     fun nextIchor(): IchorGuess? {
-        if (ichorCasts.isEmpty()) return null
+        if (ichorCast == 0L) return null
         val now = System.currentTimeMillis()
-        val last = ichorCasts.last()
+        val last = ichorCast
+        val m1 = mine?.let { it.maxHp == null || it.hp > it.maxHp * MANIA_HP } ?: true
         val next = when {
             last > now -> last
-            ichorCasts.size == 1 -> if (maniaEnd > last) maniaEnd + AFTER_MANIA else return null
+            ichorFirst -> if (maniaEnd > last && m1) maniaEnd + AFTER_MANIA else return null
             else -> last + ICHOR_EVERY
         }
         if (last <= now && now > next - 1_000L) return null
@@ -415,35 +437,26 @@ object BossTracker {
         }
     }
 
-    private fun followSprings(lvl: ClientLevel) {
-        for ((id, t) in towers) {
-            if (!t.mine) continue
-            val p = lvl.getEntity(id)?.positionCodec?.base ?: continue
-            val h = sqrt((p.x - t.x) * (p.x - t.x) + (p.z - t.z) * (p.z - t.z))
-            if (h < SPRING_LIFT || h == t.lastH) continue
-            t.lastH = h
-            t.updates++
-            t.dist = if (t.dist == 0.0) {
-                SPRING_STEPS.map { h / it }.filter { it in SPRING_MIN..SPRING_MAX }.minByOrNull { abs(it - 6.9) } ?: continue
-            } else {
-                h / SPRING_STEPS.minBy { abs(h / t.dist - it) }
+    fun onSpringPuff(x: Double, y: Double, z: Double) {
+        val now = System.currentTimeMillis()
+        springTrails.removeIf { now - it.last > SPRING_GAP_MS }
+        val t = springTrails.filter { it.d3(x, y, z) < SPRING_STEP * SPRING_STEP }.minByOrNull { it.d3(x, y, z) }
+        if (t != null) {
+            t.last = now
+            if (t.d3(x, y, z) < 0.0001) {
+                if (t.n > 1) t.landed = true
+                return
             }
+            if (!t.landed) t.add(x, y, z, SPRING_FRAC, SPRING_RISE)
+        } else {
+            springTrails += PuffTrail(x, y, z, now, atMyBoss(x, y, z, SPRING_HEAD))
         }
     }
 
     fun springLandings(): List<Vec3> {
-        val lvl = level ?: return emptyList()
         val now = System.currentTimeMillis()
-        return towers.entries.mapNotNull { (id, t) ->
-            if (!t.mine || t.updates < SPRING_SHOW || now - t.born > SPRING_FLIGHT_MS) return@mapNotNull null
-            val p = lvl.getEntity(id)?.positionCodec?.base ?: return@mapNotNull null
-            val dx = p.x - t.x
-            val dz = p.z - t.z
-            val h = sqrt(dx * dx + dz * dz).takeIf { it > 0.0 } ?: return@mapNotNull null
-            val x = t.x + dx / h * t.dist
-            val z = t.z + dz / h * t.dist
-            Vec3(x, LandingBox.floor(x, z, t.y + 1.0, t.y + 0.76), z)
-        }
+        springTrails.removeIf { now - it.last > SPRING_GAP_MS }
+        return springTrails.filter { it.mine && !it.landed && it.n in SPRING_SHOW until SPRING_FRAC.size }.mapNotNull { it.landing(SPRING_DY, SPRING_FALL) }
     }
 
     fun ownSprings(): List<Entity> {

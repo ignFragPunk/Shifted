@@ -47,12 +47,12 @@ object Broadcast {
     }
 
     private fun tick() {
-        flush()
         lootshare()
         val boss = BossTracker.own
         if (boss == null || !Location.onHypixel() || !Location.inRift()) {
             stoneAt = 0L
             stoneLast = 0.0
+            flush()
             return
         }
         if (boss.id != bossId) newBoss(boss)
@@ -63,6 +63,7 @@ object Broadcast {
         }
         maniaOn = mania
         phaseFail(boss, mania)
+        flush()
     }
 
     private fun onChat(text: String) {
