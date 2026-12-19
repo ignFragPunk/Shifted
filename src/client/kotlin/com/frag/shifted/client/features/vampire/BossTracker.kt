@@ -131,7 +131,7 @@ object BossTracker {
 
         bosses = owners.mapNotNull { (id, owner) -> build(lvl, id, owner) }
         val me = client.player?.name?.string
-        val tagId = owners.entries.firstOrNull { it.value == me }?.key ?: Aggro.adopted.takeIf { it in owners }
+        val tagId = bosses.filter { it.owner == me }.minByOrNull { it.id }?.id ?: Aggro.adopted.takeIf { it in owners }
         val raw = bosses.firstOrNull { it.id == tagId }
         own = raw?.takeIf { it.owner == me }
         if (raw == null) bodyId = -1 // found no boss to track ¯\_(ツ)_/¯
