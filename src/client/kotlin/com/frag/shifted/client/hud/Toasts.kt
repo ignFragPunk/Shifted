@@ -71,7 +71,7 @@ object Toasts {
     private fun drawToast(ctx: GuiGraphicsExtractor, t: Toast, age: Long) {
         val font = Minecraft.getInstance().font
         val w = maxOf(MIN_W, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2 + STRIP
-        val x = ctx.guiWidth() - EDGE - w + ((w + EDGE) * (1f - slideIn(t, age))).toInt()
+        val x = ctx.guiWidth() - EDGE - w + ((w + EDGE) * (1f - slide(t, age))).toInt()
         val y = t.y.toInt()
         val inner = x + PAD + STRIP
         ctx.fill(x - 1, y - 1, x + w + 1, y + H + 1, Theme.HUD_OUTLINE)
@@ -95,7 +95,7 @@ object Toasts {
         ctx.fill(inner, y + H - 8, inner + (barW * left).toInt(), y + H - 6, Theme.HUD_ACCENT)
     }
 
-    private fun slideIn(t: Toast, age: Long): Float = when {
+    private fun slide(t: Toast, age: Long): Float = when {
         age < SLIDE -> easeOut(age / SLIDE.toFloat())
         age < SLIDE + t.ms -> 1f
         else -> {

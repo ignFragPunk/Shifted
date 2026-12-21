@@ -27,7 +27,7 @@ class SettingsPage(private val screen: Screen) : Page {
     // options \\
     private val accentTitle = "Accent color"
     private val presets = intArrayOf(Theme.ACCENT_DEFAULT, 0x6FA0FF, 0x4FD8E8, 0xFF7AC6, 0xFF9F5A, 0xFFC857) // no green/red, those mean ready/danger
-    private val accentPicker = ColorPicker(ConfManager.config.general.accent, Theme.ACCENT_DEFAULT) { pickAccent(it, ColorPicker.busy) }
+    private val accentPicker = ColorPicker(ConfManager.config.general.accent, Theme.ACCENT_DEFAULT) { accent(it, ColorPicker.busy) }
     private var dotX = 0
     private var dotY = 0
 
@@ -116,16 +116,16 @@ class SettingsPage(private val screen: Screen) : Page {
         return row.bottom + 14
     }
 
-    private fun pickAccent(c: Int?, snap: Boolean = false) {
+    private fun accent(c: Int?, snap: Boolean = false) {
         ConfManager.config.general.accent = c?.takeIf { it != Theme.ACCENT_DEFAULT }
         Theme.accent(c, snap)
     }
 
-    private fun presetClick(mx: Double, my: Double): Boolean {
+    private fun preset(mx: Double, my: Double): Boolean {
         if (my < dotY || my >= dotY + DOT) return false
         val i = ((mx - dotX) / (DOT + 4)).toInt()
         if (mx < dotX || i !in presets.indices || mx >= dotX + i * (DOT + 4) + DOT) return false
-        pickAccent(presets[i])
+        accent(presets[i])
         accentPicker.rgb = presets[i]
         Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
         return true
@@ -162,7 +162,7 @@ class SettingsPage(private val screen: Screen) : Page {
 
     // input \\
     override fun click(mx: Double, my: Double): Boolean =
-        presetClick(mx, my) || accentPicker.click(mx, my) || backgroundPicker.click(mx, my) || hudOpacity.click(mx, my) ||
+        preset(mx, my) || accentPicker.click(mx, my) || backgroundPicker.click(mx, my) || hudOpacity.click(mx, my) ||
                 editHud.click(mx, my) || update.click(mx, my) || exportBtn.click(mx, my) || importBtn.click(mx, my) ||
                 (ConfManager.canUndo() && undoBtn.click(mx, my))
 }

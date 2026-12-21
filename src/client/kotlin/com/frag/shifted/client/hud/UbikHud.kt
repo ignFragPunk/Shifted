@@ -34,14 +34,14 @@ object UbikHud : ShiftedHud {
     override fun width() = 22 + font.width(text()) + 6
     override fun height() = 18
 
-    private fun text(): String = when (val left = UbikReminder.timeLeftMs()) {
+    private fun text(): String = when (val left = UbikReminder.timeLeft()) {
         null -> "play once"
         0L -> "READY"
         else -> Time.short(left)
     }
 
     override fun draw(ctx: GuiGraphicsExtractor, x: Int, y: Int) {
-        val ready = UbikReminder.timeLeftMs() == 0L
+        val ready = UbikReminder.timeLeft() == 0L
         ctx.fill(x, y, x + width(), y + height(), Theme.hudBg(0xAA))
         if (ready) {
             val pulse = (0.6f + 0.4f * sin(System.currentTimeMillis() / 300.0)).toFloat()

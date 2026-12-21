@@ -10,7 +10,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
-// drag to move and scroll to resize every hud, save keeps it, Cancel / ESC puts it back
+// drag to move, scroll to resize, esc puts it back
 class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edit HUD")) {
 
     private val original = HudManager.all.associateWith { Triple(it.posX, it.posY, it.scale) } // for cancel
@@ -45,8 +45,8 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
     }
 
     private fun drawHud(ctx: GuiGraphicsExtractor, hud: ShiftedHud, hot: Boolean) {
-        HudManager.drawAt(ctx, hud)
-        val (x, y) = HudManager.screenPos(hud)
+        HudManager.draw(ctx, hud)
+        val (x, y) = HudManager.pos(hud)
         Fx.outline(ctx, x - 1, y - 1, x + HudManager.w(hud) + 1, y + HudManager.h(hud) + 1,
             if (hot) Theme.ACCENT else 0x80FFFFFF.toInt())
         if (hot) {
@@ -68,7 +68,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
         if (saveBtn.click(click.x(), click.y()) || cancelBtn.click(click.x(), click.y())) return true
         if (super.mouseClicked(click, doubled)) return true
         val hud = hudAt(click.x(), click.y()) ?: return false
-        val (x, y) = HudManager.screenPos(hud)
+        val (x, y) = HudManager.pos(hud)
         dragging = hud
         grabX = click.x() - x
         grabY = click.y() - y
@@ -98,7 +98,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
     }
 
     private fun hudAt(mx: Double, my: Double): ShiftedHud? = HudManager.all.lastOrNull { hud ->
-        val (x, y) = HudManager.screenPos(hud)
+        val (x, y) = HudManager.pos(hud)
         mx >= x && mx < x + HudManager.w(hud) && my >= y && my < y + HudManager.h(hud)
     }
 

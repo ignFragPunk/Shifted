@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
 import kotlin.math.abs
 
@@ -49,13 +50,13 @@ object DropSource {
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, "").trim())
+            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
         }
-        ClientEntityEvents.ENTITY_UNLOAD.register { entity, _ -> onUnload(entity) }
+        ClientEntityEvents.ENTITY_UNLOAD.register { entity, _ -> unload(entity) }
         ClientTickEvents.END_CLIENT_TICK.register { if (++scan % 10 == 0 && Location.onHypixel()) findOwners() }
     }
 
-    private fun onChat(text: String) {
+    private fun chat(text: String) {
         DropData.seaCreature(text)?.let {
             sea = it
             seaAt = System.currentTimeMillis()
@@ -70,10 +71,10 @@ object DropSource {
         }
     }
 
-    private fun onUnload(entity: Entity) {
+    private fun unload(entity: Entity) {
         val player = Minecraft.getInstance().player ?: return
         if (entity.customName == null) return
-        val mob = mobTag(entity)?.let { nameOf(it) } ?: return
+        val mob = tag(entity)?.let { name(it) } ?: return
         if (entity.distanceToSqr(player) > KILL_RANGE * KILL_RANGE) return
         kills.addLast(Kill(mob, System.currentTimeMillis()))
         while (kills.size > MAX_KILLS) kills.removeFirst()
@@ -84,13 +85,16 @@ object DropSource {
         val now = System.currentTimeMillis()
         val all = item.from.filter { it.kind != "fishing" || now - seaAt < RECENT_MS }.ifEmpty { item.from }
         if (all.map { it.chance }.distinct().size <= 1) return all
+        // hypixel sends the drop line with the death, the name only goes a second later
+        val dying = dying()
+        all.filter { s -> dying.any { same(s.mob, it) } }.let { if (it.isNotEmpty()) return it }
         val recent = kills.filter { now - it.at < KILL_MS }
         recent.lastOrNull { k -> all.any { same(it.mob, k.name) } }?.let { last ->
             val killed = all.filter { s -> recent.any { last.at - it.at < 300L && same(s.mob, it.name) } }
             if (killed.isNotEmpty()) return killed
         }
         for (dyingOnly in listOf(true, false)) {
-            val near = nearbyMobs(dyingOnly)
+            val near = nearby(dyingOnly)
             val around = all.filter { s -> near.any { same(s.mob, it) } }
             if (around.isNotEmpty()) return around
         }
@@ -120,7 +124,7 @@ object DropSource {
         return owners[sharedFrom]?.mob ?: BossRate.lastType?.boardNames?.first()
     }
 
-    fun dugRecently(mob: String): Boolean {
+    fun dug(mob: String): Boolean {
         val now = System.currentTimeMillis()
         return digs.any { now - it.at < RECENT_MS && same(mob, it.name) }
     }
@@ -132,14 +136,14 @@ object DropSource {
         for (tag in stands) {
             val owner = OWNER.find(text(tag))?.groupValues?.get(1) ?: continue
             val mob = stands.firstNotNullOfOrNull { s ->
-                if (abs(s.x - tag.x) > 0.6 || abs(s.z - tag.z) > 0.6 || abs(s.y - tag.y) > 1.5) null else bossName(text(s))
+                if (abs(s.x - tag.x) > 0.6 || abs(s.z - tag.z) > 0.6 || abs(s.y - tag.y) > 1.5) null else boss(text(s))
             } ?: continue
             owners[owner] = Boss(mob, now)
         }
         owners.values.removeIf { now - it.at > OWNER_MS }
     }
 
-    private fun bossName(name: String): String? {
+    private fun boss(name: String): String? {
         if (name.contains(Sven.SOUL)) return "Sven Packmaster V"
         val base = Slayer.fromBoard(name)?.boardNames?.first() ?: return null
         val tier = TIER.find(name.substringAfter(base))?.value ?: return base
@@ -148,15 +152,28 @@ object DropSource {
 
     private fun text(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.trim() ?: ""
 
-    private fun nearbyMobs(dyingOnly: Boolean): Set<String> {
+    private fun nearby(dyingOnly: Boolean): Set<String> {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return emptySet()
         val level = mc.level ?: return emptySet()
         return level.entitiesForRendering()
             .filter { it.distanceToSqr(player) < NEAR * NEAR }
-            .mapNotNull { mobTag(it) }
+            .mapNotNull { tag(it) }
             .filter { !dyingOnly || it.groupValues[2] == "0" }
-            .map { nameOf(it) }
+            .map { name(it) }
+            .toSet()
+    }
+
+    // mobs that died this second, their name stands over the body
+    private fun dying(): Set<String> {
+        val mc = Minecraft.getInstance()
+        val player = mc.player ?: return emptySet()
+        val level = mc.level ?: return emptySet()
+        val stands = level.entitiesForRendering().filterIsInstance<ArmorStand>()
+        return level.entitiesForRendering()
+            .filter { it is LivingEntity && it !is ArmorStand && it.isDeadOrDying && it.distanceToSqr(player) < KILL_RANGE * KILL_RANGE }
+            .mapNotNull { body -> stands.firstOrNull { abs(it.x - body.x) < 0.6 && abs(it.z - body.z) < 0.6 && it.y - body.y in 0.0..3.0 }?.let { tag(it) } }
+            .map { name(it) }
             .toSet()
     }
 
@@ -170,7 +187,7 @@ object DropSource {
     private fun sameSlayer(mob: String, hint: String) =
         same(mob.substringBefore(" (").replace(TIER_END, ""), hint.replace(TIER_END, ""))
 
-    private fun mobTag(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.let { MOB.find(it) }
+    private fun tag(e: Entity) = e.customName?.string?.replace(Sidebar.COLOR, "")?.let { MOB.find(it) }
 
-    private fun nameOf(m: MatchResult) = m.groupValues[1].trimStart { c -> !c.isLetter() }.replace(LYNX, "Siamese Lynx")
+    private fun name(m: MatchResult) = m.groupValues[1].trimStart { c -> !c.isLetter() }.replace(LYNX, "Siamese Lynx")
 }

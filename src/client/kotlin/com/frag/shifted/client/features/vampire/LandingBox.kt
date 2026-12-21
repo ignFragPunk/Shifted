@@ -34,7 +34,7 @@ object LandingBox {
         val b = ConfManager.config.bosses
         if (!b.hud) return
         val hounds = if (b.clotBox && "CLOTGOYLES" !in b.hidden) Hounds.landings() else emptyList()
-        val springs = if (b.springBox && "KILLER SPRING" !in b.hidden) BossTracker.springLandings() else emptyList()
+        val springs = if (b.springBox && "KILLER SPRING" !in b.hidden) BossTracker.landings() else emptyList()
         if (hounds.isEmpty() && springs.isEmpty()) return
         val vc = Buffers(ctx.submitNodeCollector()).getBuffer(RenderTypes.lines())
         val e = ctx.poseStack().last()

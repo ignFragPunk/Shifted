@@ -5,6 +5,8 @@ class AccountData {
     var ubikReminded = false
     var slayerSessions = mutableMapOf<String, SlayerSession>()
     var lastOnline = 0L
+    var ping = ArrayList<Long>() // click to number delay, kept between restarts
+    var rtt = ArrayList<Long>()
 }
 
 class SlayerSession {

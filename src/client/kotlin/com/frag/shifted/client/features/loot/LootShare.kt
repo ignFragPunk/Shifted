@@ -68,7 +68,7 @@ object LootShare {
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, "").trim())
+            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
         }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             val lvl = client.level
@@ -76,7 +76,7 @@ object LootShare {
         }
     }
 
-    private fun onChat(text: String) {
+    private fun chat(text: String) {
         val now = System.currentTimeMillis()
         if (FAILED.containsMatchIn(text)) {
             failAt = now
@@ -93,7 +93,7 @@ object LootShare {
             bodies.clear()
         }
         for (e in lvl.entitiesForRendering()) {
-            if (e is ItemEntity && e.id !in items) items[e.id] = Ground(now, e.positionCodec.base, nameOf(e), colorOf(e), e.item.count)
+            if (e is ItemEntity && e.id !in items) items[e.id] = Ground(now, e.positionCodec.base, name(e), color(e), e.item.count)
         }
         for ((tag, owner) in BossTracker.owners()) {
             val body = lvl.getEntity(bodies[tag] ?: -1) as? LivingEntity ?: findBody(lvl, tag) ?: continue
@@ -145,7 +145,7 @@ object LootShare {
     fun diana(sources: List<DropData.Source>): Share {
         val shareAgo = System.currentTimeMillis() - DropSource.sharedAt
         val diana = sources.filter { DIANA.containsMatchIn(it.mob) }
-        if (diana.isEmpty() || diana.any { DropSource.dugRecently(it.mob) }) return Share.OWN
+        if (diana.isEmpty() || diana.any { DropSource.dug(it.mob) }) return Share.OWN
         if (shareAgo <= SEARCH * dianaMs.get()) dianaMs.add(shareAgo.toDouble())
         return if (shareAgo <= dianaMs.get()) Share.SHARED else Share.OWN
     }
@@ -212,10 +212,10 @@ object LootShare {
 
     private fun center(pile: List<Ground>) = Vec3(pile.sumOf { it.pos.x } / pile.size, pile.sumOf { it.pos.y } / pile.size, pile.sumOf { it.pos.z } / pile.size)
 
-    private fun nameOf(e: ItemEntity) = DropData.key(DropData.book(e.item.hoverName.string))
+    private fun name(e: ItemEntity) = DropData.key(DropData.book(e.item.hoverName.string))
 
     // the name's color code
-    private fun colorOf(e: ItemEntity): String {
+    private fun color(e: ItemEntity): String {
         var code = ""
         e.item.hoverName.visit<Unit>({ style, piece ->
             if (code.isEmpty() && piece.isNotBlank()) code = DropChance.code(style)

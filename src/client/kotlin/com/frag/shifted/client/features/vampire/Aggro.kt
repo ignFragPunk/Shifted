@@ -22,9 +22,9 @@ import kotlin.math.atan2
 object Aggro {
 
     // text \\
-    private val DIED = Regex("""^☠ You """) // after dying the boss needs a new hit to target you
+    private val DIED = Regex("""^☠ You """) // after dying the boss needs a new hit to target you and secure the lootshare
     private val HURT = Regex("""^Took .+ from Impel!""")
-    private val IMPEL = Regex("""^Impel: """) // only players in the fight get it
+    private val IMPEL = Regex("""^Impel: """) // you get that if you joined the fight
 
     // constants \\
     private const val RANGE = 5.0
@@ -43,7 +43,7 @@ object Aggro {
     private val facing = HashMap<Int, Int>()
     private val hit = HashSet<Int>()
     private val forgot = HashMap<Int, Int>()
-    private val joined = HashSet<Int>() // boss mechanics hit you
+    private val joined = HashSet<Int>() // for boss mechanics if they hit you
     private val lastOn = HashMap<Int, Long>()
     private val heldAt = HashMap<Int, Long>()
     private var farSince = 0L
@@ -54,19 +54,19 @@ object Aggro {
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, "").trim())
+            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
         }
         ClientReceiveMessageEvents.SUBTITLE.register { text ->
             if (Location.onHypixel() && IMPEL.containsMatchIn(text.string.replace(Sidebar.COLOR, ""))) join()
         }
         AttackEntityCallback.EVENT.register { player, _, hand, target, _ ->
-            onAttack(target, player.getItemInHand(hand).hoverName.string)
+            attack(target, player.getItemInHand(hand).hoverName.string)
             InteractionResult.PASS
         }
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
     }
 
-    private fun onChat(text: String) {
+    private fun chat(text: String) {
         if (DIED.containsMatchIn(text)) {
             for (id in hit) forgot[id] = Assist.hits(id)
             hit.clear()
@@ -79,7 +79,7 @@ object Aggro {
         if (HURT.containsMatchIn(text)) join()
     }
 
-    private fun onAttack(target: Entity, weapon: String) {
+    private fun attack(target: Entity, weapon: String) {
         if (!Location.inRift()) return
         val lvl = Minecraft.getInstance().level ?: return
         Assist.probe(target)
@@ -126,7 +126,7 @@ object Aggro {
             }
             if (b.id !in hit) continue
             if (b.id !in joined && Assist.aggroed(b)) join(b.id, dist ?: Float.MAX_VALUE, now)
-            val on = body != null && !body.isDeadOrDying && "MANIA" !in b.mechanics && onMe(body, me)
+            val on = body != null && !body.isDeadOrDying && "MANIA" !in b.mechanics && aimed(body, me)
             if (on) lastOn[b.id] = now
             val n = if (on) (facing[b.id] ?: 0) + 1 else 0
             facing[b.id] = n
@@ -200,10 +200,8 @@ object Aggro {
     }
 
     // close enough to hit, and nobody else near the boss is closer to where it's looking
-    private fun onMe(body: LivingEntity, me: Player): Boolean {
-        val dx = me.x - body.x
-        val dz = me.z - body.z
-        if (dx * dx + dz * dz > RANGE * RANGE) return false
+    private fun aimed(body: LivingEntity, me: Player): Boolean {
+        if (body.distanceTo(me) > RANGE) return false
         val off = aim(body, me)
         if (off > ANGLE) return false
         return me.level().players().none {

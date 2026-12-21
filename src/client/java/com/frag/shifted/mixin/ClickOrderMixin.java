@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// runs your presses in your order, one mc would move earlier waits 1 tick with everything after it
+// keeps your presses in your order, one mc would move up waits a tick
 @Mixin(Minecraft.class)
 public class ClickOrderMixin {
     @Shadow

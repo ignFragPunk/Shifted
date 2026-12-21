@@ -45,7 +45,7 @@ object Fx {
         glass(ctx, x1, y1, x2, y2, (40 * t).toInt(), Theme.INK_RGB)
     }
 
-    // round shine around the mouse g
+    // round shine around the mouse
     private fun spotlight(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, cx: Int, cy: Int, strength: Float, radius: Int = 40) {
         for (sy in y1 until y2 step 2) for (sx in maxOf(x1, cx - radius) until minOf(x2, cx + radius) step 2) {
             val d = hypot((sx + 1 - cx).toFloat(), (sy + 1 - cy) * 2f)
@@ -59,8 +59,9 @@ object Fx {
 
     // border trace \\
     // a glowing vfx for the search textfield
-    fun borderTrace(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int,
-                    rgb: Int, strength: Float, periodMs: Long = 1600, len: Int = 28, startMs: Long = 0) {
+    fun trace(
+        ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int,
+        rgb: Int, strength: Float, periodMs: Long = 1600, len: Int = 28, startMs: Long = 0) {
         val w = x2 - x1
         val h = y2 - y1
         val path = w + h
@@ -72,14 +73,14 @@ object Fx {
             val a = (255 * strength * (1f - i / len.toFloat())).toInt()
             if (a <= 0) continue
             val c = (a shl 24) or rgb
-            val (px, py) = borderPoint(x1, y1, x2, y2, d)
+            val (px, py) = point(x1, y1, x2, y2, d)
             ctx.fill(px, py, px + 1, py + 1, c)
             val mx = x1 + x2 - 1 - px // should be mirrored
             ctx.fill(mx, py, mx + 1, py + 1, c)
         }
     }
 
-    private fun borderPoint(x1: Int, y1: Int, x2: Int, y2: Int, d: Int): Pair<Int, Int> {
+    private fun point(x1: Int, y1: Int, x2: Int, y2: Int, d: Int): Pair<Int, Int> {
         val w = x2 - x1
         val h = y2 - y1
         val cx = x1 + w / 2

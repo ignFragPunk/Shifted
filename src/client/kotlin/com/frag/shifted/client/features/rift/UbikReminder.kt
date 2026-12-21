@@ -13,7 +13,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
 
-// reminds you when the Ubik's cube can be played again
+// tells you when ubik's cube is ready again
 object UbikReminder {
 
     private val GAME_END = Regex("""^\s*You earned [\d,]+ Motes in this match!""", RegexOption.MULTILINE)
@@ -30,8 +30,8 @@ object UbikReminder {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
             if (overlay || !Location.onHypixel()) return@register
             val text = message.string.replace(Sidebar.COLOR, "")
-            if (GAME_END.containsMatchIn(text)) startCooldown(System.currentTimeMillis())
-            WAIT.find(text)?.let { onWait(it) }
+            if (GAME_END.containsMatchIn(text)) played(System.currentTimeMillis())
+            WAIT.find(text)?.let { cooldown(it) }
         }
         ClientTickEvents.END_CLIENT_TICK.register { client -> tick(client) }
     }
@@ -60,15 +60,15 @@ object UbikReminder {
         }
     }
 
-    private fun onWait(m: MatchResult) {
+    private fun cooldown(m: MatchResult) {
         val h = m.groupValues[1].toLongOrNull() ?: 0
         val min = m.groupValues[2].toLongOrNull() ?: 0
         val s = m.groupValues[3].toLongOrNull() ?: 0
         val leftMs = ((h * 60 + min) * 60 + s) * 1000
-        if (leftMs > 0L) startCooldown(System.currentTimeMillis() - (COOLDOWN_MS - leftMs))
+        if (leftMs > 0L) played(System.currentTimeMillis() - (COOLDOWN_MS - leftMs))
     }
 
-    private fun startCooldown(playedAt: Long) {
+    private fun played(playedAt: Long) {
         ConfManager.account.ubikLastPlayed = playedAt
         ConfManager.account.ubikReminded = false
         ConfManager.saveAccount()
@@ -81,7 +81,7 @@ object UbikReminder {
     }
 
     // null if no game seen yet
-    fun timeLeftMs(): Long? {
+    fun timeLeft(): Long? {
         val last = ConfManager.account.ubikLastPlayed
         if (last == 0L) return null
         return (last + COOLDOWN_MS - System.currentTimeMillis()).coerceAtLeast(0)

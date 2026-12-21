@@ -70,7 +70,7 @@ object Tracers {
         val lvl = Minecraft.getInstance().level ?: return
         if (!Location.onHypixel() || !Location.inRift()) return
 
-        if (on("ICHOR")) for (e in BossTracker.ownIchors()) glow[ichorSkull(lvl, e).id] = LandingBox.color("ICHOR") and 0xFFFFFF
+        if (on("ICHOR")) for (e in BossTracker.ownIchors()) glow[skull(lvl, e).id] = LandingBox.color("ICHOR") and 0xFFFFFF
         if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
         if (on("KILLER SPRING")) for (top in BossTracker.ownSprings()) {
             for (id in top.id - 6 until top.id) {
@@ -80,7 +80,7 @@ object Tracers {
         }
     }
 
-    private fun ichorSkull(lvl: Level, timer: Entity): Entity {
+    private fun skull(lvl: Level, timer: Entity): Entity {
         val s = lvl.getEntity(timer.id - 1) as? ArmorStand ?: return timer
         return if (abs(s.x - timer.x) < 0.3 && abs(s.z - timer.z) < 0.3) s else timer
     }
@@ -93,7 +93,7 @@ object Tracers {
         val pt = mc.deltaTracker.getGameTimeDeltaPartialTick(true)
         val ends = ArrayList<Pair<Vec3, Int>>()
         if (Location.inRift()) {
-            if (on("ICHOR")) for (e in BossTracker.ownIchors()) ends += ichorSkull(lvl, e).getPosition(pt).add(0.0, SKULL_MID, 0.0) to LandingBox.color("ICHOR")
+            if (on("ICHOR")) for (e in BossTracker.ownIchors()) ends += skull(lvl, e).getPosition(pt).add(0.0, SKULL_MID, 0.0) to LandingBox.color("ICHOR")
             if (on("KILLER SPRING")) for (e in BossTracker.ownSprings()) {
                 val p = e.getPosition(pt)
                 ends += Vec3(p.x, towerMid(p), p.z) to LandingBox.color("KILLER SPRING")

@@ -8,7 +8,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.EntityHitResult
 
-// adds " - RIGHT CLICK" to hypixel's Impel subtitle when an entity blocks left click
+// right click on the impel subtitle when something blocks left click
 object Impel {
     private val IMPEL = Regex("""Impel:\s*CLICK (?:UP|DOWN)""")
     private val SUFFIX = Component.literal(" - RIGHT CLICK").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)

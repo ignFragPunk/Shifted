@@ -4,7 +4,7 @@ import com.frag.shifted.Shifted
 import com.frag.shifted.client.utils.Sidebar
 import com.google.gson.Gson
 
-// drop chances from the NEU item repo, corrected from the wiki (assets/shifted/data/drops.json)
+// drop chances from neu, fixed with the wiki
 object DropData {
     class Source(val mob: String = "", val chance: Double = 0.0, val count: Int = 1,
                  val note: String? = null, val kind: String? = null)
@@ -42,7 +42,7 @@ object DropData {
         }
     }
 
-    // an Enchanted Book's name as the drop line shows it
+    // book name like the drop line shows it
     private fun bookName(id: String, item: Item): String? {
         if (item.name != "Enchanted Book") return null
         val book = BOOK.find(id) ?: return null
@@ -59,7 +59,7 @@ object DropData {
 
     fun seaCreature(line: String): String? = catchLines[line.trim()]
 
-    // lower case, no colors, no leading symbols, single spaces
+    // lower case, no colors, no symbols, single spaces
     fun key(name: String) = name.replace(Sidebar.COLOR, "")
         .trimStart { !it.isLetterOrDigit() && it != '[' && it != '(' }
         .split(' ').filter { it.isNotEmpty() }.joinToString(" ").lowercase()

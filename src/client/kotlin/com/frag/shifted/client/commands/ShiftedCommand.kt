@@ -15,11 +15,11 @@ object ShiftedCommand {
     private var openHud = false
 
     fun register() {
-        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> registerCommand(dispatcher) }
-        ClientTickEvents.END_CLIENT_TICK.register(::onTick)
+        ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> command(dispatcher) }
+        ClientTickEvents.END_CLIENT_TICK.register(::tick)
     }
 
-    private fun registerCommand(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
+    private fun command(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
         dispatcher.register(
             ClientCommands.literal("shifted")
                 .executes { _ ->
@@ -35,7 +35,7 @@ object ShiftedCommand {
         )
     }
 
-    private fun onTick(client: Minecraft) {
+    private fun tick(client: Minecraft) {
         if (!openMenu && !openHud) return
         if (client.gui.screen() != null) return
         client.gui.setScreen(if (openHud) HudEditScreen(null) else ShiftedScreen())

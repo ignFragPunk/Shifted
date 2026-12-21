@@ -18,10 +18,10 @@ import java.util.Optional;
 public class BossTagMixin {
     @Inject(method = "handleSetEntityData", at = @At("HEAD"), require = 0)
     private void shifted$names(ClientboundSetEntityDataPacket packet, CallbackInfo ci) {
-        if (!Minecraft.getInstance().isSameThread()) return;   // HEAD runs twice, netty thread first then the game thread
+        if (!Minecraft.getInstance().isSameThread()) return; // this runs twice, netty first then the game thread
         for (SynchedEntityData.DataValue<?> value : packet.packedItems()) {
             if (value.value() instanceof Optional<?> name && name.orElse(null) instanceof Component text) {
-                BossTracker.INSTANCE.onName(packet.id(), text.getString());
+                BossTracker.INSTANCE.nametag(packet.id(), text.getString());
             }
         }
     }

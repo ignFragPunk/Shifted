@@ -2,7 +2,7 @@ package com.frag.shifted.client.config
 
 import net.minecraft.util.StringUtil
 
-// Gson writes the fields in this order
+// fields get saved in this order
 class Conf {
 
     companion object {

@@ -86,7 +86,7 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
         withBtn.click(click.x(), click.y()) || withoutBtn.click(click.x(), click.y()) ||
                 cancelBtn.click(click.x(), click.y()) || super.mouseClicked(click, doubled)
 
-    // ESC or Cancel: nothing changed
+    // esc or cancel = nothing changes
     override fun onClose() {
         Minecraft.getInstance().gui.setScreen(ShiftedScreen())
     }

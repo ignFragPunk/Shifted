@@ -17,7 +17,7 @@ public abstract class EntityGlowMixin {
         Entity self = (Entity) (Object) this;
         int id = self.getId();
         if (Tracers.INSTANCE.glowing(id) || Sven.INSTANCE.glowing(id)) cir.setReturnValue(true);
-        else if (Sven.INSTANCE.resetGlow(self) || Hounds.INSTANCE.isHound(self)) cir.setReturnValue(false); // hypixel's own glow on spawn and death
+        else if (Sven.INSTANCE.noGlow(self) || Hounds.INSTANCE.isHound(self)) cir.setReturnValue(false); // hypixel's own glow on spawn and death
     }
 
     @Inject(method = "getTeamColor", at = @At("HEAD"), cancellable = true)

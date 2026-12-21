@@ -16,7 +16,7 @@ object Broadcast {
 
     // chat text \\
     private val NO_PARTY = Regex("""^\s*You are not in a party""", RegexOption.MULTILINE)
-    private val IN_PARTY = Regex("""^\s*(?:Party > |You have joined .+'s party|.+ joined the party)""", RegexOption.MULTILINE)
+    private val IN_PARTY = Regex("""^\s*(?:Party > |Party Leader: |Party Members \(|You have joined .+'s party!|(?:\[[^\]]+] )?\w{1,16} (?:joined the party\.|invited (?:\[[^\]]+] )?\w{1,16} to the party!))""", RegexOption.MULTILINE) // invites and /p list count too
     private val LEFT_PARTY = Regex("""^\s*(?:You left the party|.+ has disbanded the party|The party was disbanded|You have been kicked from the party)""", RegexOption.MULTILINE)
     private val SPACES = Regex("\\s+")
 
@@ -42,7 +42,7 @@ object Broadcast {
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, ""))
+            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, ""))
         }
     }
 
@@ -55,18 +55,18 @@ object Broadcast {
             flush()
             return
         }
-        if (boss.id != bossId) newBoss(boss)
+        if (boss.id != bossId) spawn(boss)
         val mania = "MANIA" in boss.mechanics
         if (mania && !maniaOn) {
             manias++
             send(cfg.mania, fill(cfg.maniaMsg))
         }
         maniaOn = mania
-        phaseFail(boss, mania)
+        phase(boss, mania)
         flush()
     }
 
-    private fun onChat(text: String) {
+    private fun chat(text: String) {
         when {
             IN_PARTY.containsMatchIn(text) -> noParty = false
             NO_PARTY.containsMatchIn(text) || LEFT_PARTY.containsMatchIn(text) -> noParty = true
@@ -88,7 +88,7 @@ object Broadcast {
         }
     }
 
-    private fun newBoss(boss: BossTracker.Boss) {
+    private fun spawn(boss: BossTracker.Boss) {
         bossId = boss.id
         fromStart = BossAlert.JUST_SPAWNED.matches(boss.clock)
         manias = 0
@@ -98,7 +98,7 @@ object Broadcast {
         if (fromStart) send(cfg.spawn, fill(cfg.spawnMsg))
     }
 
-    private fun phaseFail(boss: BossTracker.Boss, mania: Boolean) {
+    private fun phase(boss: BossTracker.Boss, mania: Boolean) {
         val now = System.currentTimeMillis()
         val stone = boss.mechanics["STONEWRATH"]
         if (stone != null) stoneLast = stone
