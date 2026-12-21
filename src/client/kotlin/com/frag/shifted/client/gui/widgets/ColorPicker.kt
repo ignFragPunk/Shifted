@@ -10,7 +10,7 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.sounds.SoundEvents
 import java.awt.Color
 
-// a color swatch, clicking it opens a popup with the 16 chat colors, saturation/brightness square and hue bar
+// color swatch, click it for the color popup
 class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange: (Int?) -> Unit) {
 
     companion object {
@@ -63,7 +63,7 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
 
     fun click(mx: Double, my: Double): Boolean {
         if (mx < x || mx >= x + w || my < y || my >= y + h) return false
-        loadHsb()
+        hsb()
         open = this
         sound()
         return true
@@ -151,19 +151,19 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
     // color \\
     private fun set(c: Int) {
         rgb = c
-        loadHsb()
+        hsb()
         onChange(c)
         sound()
     }
 
     private fun reset() {
         rgb = null
-        loadHsb()
+        hsb()
         onChange(null)
         sound()
     }
 
-    private fun loadHsb() {
+    private fun hsb() {
         val hsb = Color.RGBtoHSB(shown shr 16 and 255, shown shr 8 and 255, shown and 255, null)
         hue = hsb[0]
         sat = hsb[1]

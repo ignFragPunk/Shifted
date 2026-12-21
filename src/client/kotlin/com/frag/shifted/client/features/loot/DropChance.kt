@@ -25,14 +25,14 @@ object DropChance {
         0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
     )
 
-    // original = the line as hypixel sent it, shown = after the rename if there is any
+    // original = hypixel's line, shown = after our rename
     fun add(original: Component, shown: Component): Component {
         if (!ConfManager.config.loot.dropChance) return shown
         val m = DROP.find(original.string.replace(Sidebar.COLOR, "").trim()) ?: return shown
         var name = m.groupValues[1].trim().removeSurrounding("(", ")").trim()
         val count = COUNT.find(name)?.groupValues?.get(1)?.toInt() ?: 1
         name = name.replace(COUNT, "").replace(RARITY, "")
-        val color = colorOf(original, name)
+        val color = code(original, name)
         name = DropData.book(name)
         val mf = m.groupValues[2].replace(",", "").toDoubleOrNull() ?: 0.0
 
@@ -55,7 +55,7 @@ object DropChance {
         if (lo == hi) {
             out.append(Component.literal(oneIn(lo)).withStyle(ChatFormatting.WHITE))
             if (mf > 0) {
-                val eff = (lo * (1 + mf / 100)).coerceAtMost(100.0) // hypixel: chance × (1 + MF / 100)
+                val eff = (lo * (1 + mf / 100)).coerceAtMost(100.0) // chance × (1 + mf / 100)
                 out.append(Component.literal(" → ").withStyle(ChatFormatting.DARK_GRAY))
                 out.append(Component.literal(oneIn(eff)).withStyle(ChatFormatting.GREEN))
             }
@@ -80,7 +80,7 @@ object DropChance {
     }
 
     // the item name's color code
-    private fun colorOf(line: Component, name: String): String {
+    private fun code(line: Component, name: String): String {
         var code = ""
         line.visit<Unit>({ style, piece ->
             if (code.isEmpty() && piece.contains(name)) {

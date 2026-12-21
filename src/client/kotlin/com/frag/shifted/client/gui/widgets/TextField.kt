@@ -12,7 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.network.chat.Component
 
-// a text field for the gui using minecraft EditBox
+// text field, uses mc's edit box
 class TextField(private val hint: String, maxLength: Int = 48) {
     var x = 0
     var y = 0
@@ -53,7 +53,7 @@ class TextField(private val hint: String, maxLength: Int = 48) {
     fun click(mx: Double, my: Double): Boolean {
         val inside = mx >= x && mx < x + w && my >= y && my < y + h
         box.isFocused = inside
-        if (inside) box.onClick(MouseButtonEvent(mx, my, MouseButtonInfo(0, 0)), false)   // cursor clicks
+        if (inside) box.onClick(MouseButtonEvent(mx, my, MouseButtonInfo(0, 0)), false) // cursor clicks
         return inside
     }
 

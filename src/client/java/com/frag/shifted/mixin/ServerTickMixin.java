@@ -15,6 +15,6 @@ public class ServerTickMixin {
     @Inject(method = "handlePing", at = @At("HEAD"), require = 0)
     private void shifted$serverTick(ClientboundPingPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread() || BossTracker.INSTANCE.getBundled()) return;
-        BossTracker.INSTANCE.onServerTick();
+        BossTracker.INSTANCE.ping();
     }
 }

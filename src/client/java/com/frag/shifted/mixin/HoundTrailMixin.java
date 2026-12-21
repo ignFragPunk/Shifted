@@ -17,14 +17,14 @@ public class HoundTrailMixin {
     @Inject(method = "handleParticleEvent", at = @At("HEAD"), require = 0)
     private void shifted$houndTrail(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
-        if (packet.getParticle().getType() == ParticleTypes.HEART) BossTracker.INSTANCE.onHeart(packet.getX(), packet.getZ());
-        // a spring's trail speed is 0.06, spread 0.2
+        if (packet.getParticle().getType() == ParticleTypes.HEART) BossTracker.INSTANCE.heart(packet.getX(), packet.getZ());
+        // spring smoke moves 0.06 and spreads 0.2
         if (packet.getParticle().getType() == ParticleTypes.SMOKE && Math.abs(packet.getMaxSpeed() - 0.06f) < 0.001f && Math.abs(packet.getXDist() - 0.2f) < 0.001f) {
-            BossTracker.INSTANCE.onSpringPuff(packet.getX(), packet.getY(), packet.getZ());
+            BossTracker.INSTANCE.puff(packet.getX(), packet.getY(), packet.getZ());
         }
         if (packet.getParticle().getType() != ParticleTypes.LARGE_SMOKE) return;
-        // a hound's trail speed is -0.05, spread 0.1 (other large smoke uses -0.02 / -0.10)
+        // hound smoke moves -0.05 and spreads 0.1, other smoke doesn't
         if (Math.abs(packet.getMaxSpeed() + 0.05f) > 0.001f || Math.abs(packet.getXDist() - 0.1f) > 0.001f) return;
-        Hounds.INSTANCE.onPuff(packet.getX(), packet.getY(), packet.getZ());
+        Hounds.INSTANCE.puff(packet.getX(), packet.getY(), packet.getZ());
     }
 }

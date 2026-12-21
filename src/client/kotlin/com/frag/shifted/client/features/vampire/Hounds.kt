@@ -34,20 +34,20 @@ object Hounds {
 
     fun register() {
         ClientEntityEvents.ENTITY_LOAD.register { e, _ ->
-            if (isHound(e)) onHound(e)
+            if (isHound(e)) hound(e)
         }
     }
 
     fun isHound(e: Entity) = e is Player && e.gameProfile.name().trim() == "Clotgoyle"
 
-    fun newBoss() {
+    fun reset() {
         trails.clear()
         mine.clear()
         graves.clear()
         dying.clear()
     }
 
-    fun onPuff(x: Double, y: Double, z: Double) {
+    fun puff(x: Double, y: Double, z: Double) {
         val now = System.currentTimeMillis()
         trails.removeIf { now - it.last > GAP_MS }
         val t = trails.filter { it.d3(x, y, z) < STEP * STEP }.minByOrNull { it.d3(x, y, z) }
@@ -59,7 +59,7 @@ object Hounds {
         }
     }
 
-    private fun onHound(e: Entity) {
+    private fun hound(e: Entity) {
         val now = System.currentTimeMillis()
         val t = trails.filter { now - it.last < GAP_MS && abs(it.x - e.x) < LAND && abs(it.z - e.z) < LAND && abs(it.y - e.y) < 1.5 }
             .minByOrNull { abs(it.x - e.x) + abs(it.z - e.z) }

@@ -13,7 +13,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.sqrt
 
-// Sven Packmaster V
+// sven 5
 object Sven {
 
     // constants \\
@@ -65,7 +65,7 @@ object Sven {
     }
     fun glowing(id: Int) = ConfManager.config.slayers.svenHighlight && id == glowId()
     fun glowColor(id: Int) = if (glowing(id)) GLOW else -1
-    fun resetGlow(e: Entity) = e is Wolf && ConfManager.config.slayers.svenHighlight && Location.onHypixel() // thank you hypixel for adding unnecessary stuff, ts is a bs
+    fun noGlow(e: Entity) = e is Wolf && ConfManager.config.slayers.svenHighlight && Location.onHypixel() // thank you hypixel for adding unnecessary stuff, ts is a bs
     fun target(lvl: ClientLevel): Entity? {
         val id = when {
             hidden != -1 -> hidden
@@ -88,7 +88,7 @@ object Sven {
             reset()
             return
         }
-        forgetGone(lvl)
+        forget(lvl)
         learnPack(lvl, me.gameProfile.name() + "'s SLAYER BOSS")
         val b = lvl.getEntity(boss) as? LivingEntity ?: return
         bossVis = !b.isInvisible
@@ -129,7 +129,7 @@ object Sven {
         nOwn.clear()
     }
 
-    private fun forgetGone(lvl: ClientLevel) {
+    private fun forget(lvl: ClientLevel) {
         pack.removeIf { lvl.getEntity(it)?.isAlive != true }
         if (boss != -1 && lvl.getEntity(boss)?.isAlive != true) reset()
     }
@@ -153,10 +153,10 @@ object Sven {
                 if ("'s SLAYER BOSS" in n) owners += e else if ("☠" in n) stands += e
             }
         }
-        // someone else's boss spawned on ours ? then drop their wolves
+        // someone else's spawned their boss at the same time ? then drop their wolves
         for (id in pack + boss) {
             val w = lvl.getEntity(id) ?: continue
-            val o = ownerOf(w, owners, wolves)
+            val o = owner(w, owners, wolves)
             val n = if (o != null && mine !in o) (nOwn[id] ?: 0) + 1 else 0
             nOwn[id] = n
             if (n < DROP) continue
@@ -174,12 +174,12 @@ object Sven {
             val w = wolves.filter { it.id !in pack && it.id != boss && s.y - it.y in 0.3..3.0 }
                 .minByOrNull { sq(it.x - s.x) + sq(it.z - s.z) } ?: continue
             if (sq(w.x - s.x) + sq(w.z - s.z) >= TAG_XZ) continue
-            if (ownerOf(w, owners, wolves)?.contains(mine) != true) continue
+            if (owner(w, owners, wolves)?.contains(mine) != true) continue
             if (soul) {
                 if (boss == -1) {
                     boss = w.id
                     bossAt = System.currentTimeMillis()
-                    readHP(n)?.let { maxHp = it }
+                    hp(n)?.let { maxHp = it }
                 }
             } else {
                 pack += w.id
@@ -282,8 +282,8 @@ object Sven {
         }
     }
 
-    // which tag is right above the wolf, 2 tags on the same spot ? hypixel spawns them in the same order as the wolves
-    private fun ownerOf(w: Entity, owners: List<ArmorStand>, wolves: List<Wolf>): String? {
+    // tag right above the wolf, 2 on one spot ? same order the wolves spawned in
+    private fun owner(w: Entity, owners: List<ArmorStand>, wolves: List<Wolf>): String? {
         val near = owners.filter { it.y > w.y && sq(it.x - w.x) + sq(it.z - w.z) < 0.5 }.sortedBy { sq(it.x - w.x) + sq(it.z - w.z) }
         val a = near.getOrNull(0) ?: return null
         val d = sq(a.x - w.x) + sq(a.z - w.z)
@@ -294,7 +294,7 @@ object Sven {
         return tags.getOrNull(twins.indexOf(w))?.customName?.string
     }
 
-    private fun readHP(tag: String): Float? {
+    private fun hp(tag: String): Float? {
         val m = MAX_HP.find(tag) ?: return null
         val v = m.groupValues[1].replace(",", "").toFloatOrNull() ?: return null
         return when (m.groupValues[2]) {

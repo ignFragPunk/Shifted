@@ -12,7 +12,7 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
-// the Ubik's cube reminder and its hud plus the crux helper
+// ubik reminder + its hud and crux helper
 class RiftPage : Page {
     private val ubik get() = ConfManager.config.ubik
     private val crux get() = ConfManager.config.crux

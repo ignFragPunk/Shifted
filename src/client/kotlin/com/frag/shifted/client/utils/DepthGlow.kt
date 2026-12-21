@@ -28,8 +28,8 @@ object DepthGlow {
     private val blocks by lazy { TextureTarget("shifted_block_depth", 1, 1, true, GpuFormat.RGBA8_UNORM) }
 
     fun register() {
-        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { saveDepth() }
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register { copyDepth() }
+        LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register { save() }
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register { copy() }
     }
 
     fun mark(color: Int) = color and 0xFFFFFF or (MARK shl 24)
@@ -51,7 +51,7 @@ object DepthGlow {
     }
 
     // the blocks' depth before entities and particles are drawn
-    private fun saveDepth() {
+    private fun save() {
         if (!used) return
         val main = Minecraft.getInstance().gameRenderer.mainRenderTarget()
         if (blocks.width != main.width || blocks.height != main.height) blocks.resize(main.width, main.height)
@@ -59,7 +59,7 @@ object DepthGlow {
     }
 
     // outlines test against the blocks only
-    private fun copyDepth() {
+    private fun copy() {
         if (!used) return
         used = false
         Minecraft.getInstance().levelRenderer.entityOutlineTarget()?.copyDepthFrom(blocks)

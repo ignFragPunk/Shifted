@@ -89,7 +89,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     private fun rowTop(i: Int) = listTop + i * ROW_H - tabScroll.offset.toInt()
 
     private fun rowHit(mx: Double, my: Double, i: Int): Boolean {
-        if (!tabScroll.isOver(mx, my, panelX(), panelX() + sidebar.toInt())) return false
+        if (!tabScroll.over(mx, my, panelX(), panelX() + sidebar.toInt())) return false
         val ry = rowTop(i)
         return my >= ry && my < ry + ROW_H
     }
@@ -125,7 +125,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
         drawFrame(ctx, x, y, x2, y2)
         val dt = frameDt()
-        val sw = updateSidebar(x, y, y2, mouseX, mouseY, dt)
+        val sw = slide(x, y, y2, mouseX, mouseY, dt)
         val cx = x + (if (wide()) EXPANDED else COLLAPSED).toInt() + 24
 
         val textMax = drawSearch(ctx, x, y, x2, sw, cx, mouseX, mouseY, dt)
@@ -154,7 +154,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     }
 
     // scrolls the tab list and slides the sidebar open on hover
-    private fun updateSidebar(x: Int, y: Int, y2: Int, mouseX: Int, mouseY: Int, dt: Float): Int {
+    private fun slide(x: Int, y: Int, y2: Int, mouseX: Int, mouseY: Int, dt: Float): Int {
         tabScroll.viewTop = listTop
         tabScroll.viewH = (y2 - 4) - tabScroll.viewTop
         tabScroll.contentH = tabs.size * ROW_H
@@ -192,7 +192,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
             Fx.glass(ctx, bx, by, bx + bw, by + 18, (40 * searchT).toInt(), Theme.INK_RGB)
             Fx.outline(ctx, bx, by, bx + bw, by + 18, Theme.OUTLINE)
             Fx.outline(ctx, bx, by, bx + bw, by + 18, ((0x90 * searchT).toInt() shl 24) or Theme.ACCENT_RGB) // focused
-            if (traceT > 0f) Fx.borderTrace(ctx, bx, by, bx + bw, by + 18, Theme.ACCENT_RGB, traceT, startMs = traceStart) // hovered
+            if (traceT > 0f) Fx.trace(ctx, bx, by, bx + bw, by + 18, Theme.ACCENT_RGB, traceT, startMs = traceStart) // hovered
             search.setTextColor(Theme.TEXT)
             search.setTextShadow(Theme.SHADOW)
             if (search.value.isEmpty() && !search.isFocused) ctx.text(font, "Search settings...", search.x, search.y, Theme.HINT, Theme.SHADOW)
@@ -306,18 +306,18 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         for (i in tabs.indices) {
             if (rowHit(click.x(), click.y(), i)) {
                 if (i != tab) playClick()
-                selectTab(i)
+                select(i)
                 if (query.isNotEmpty()) search.value = ""
                 return true
             }
         }
 
-        val inPage = contentScroll.isOver(click.x(), click.y(), panelX() + sidebar.toInt(), panelX() + panelW())
+        val inPage = contentScroll.over(click.x(), click.y(), panelX() + sidebar.toInt(), panelX() + panelW())
         if (inPage && query.isNotEmpty()) {
             val i = ((click.y() - resultsTop) / 20).toInt()
             val list = hits()
             if (click.y() >= resultsTop && i < list.size) {
-                selectTab(list[i].first)
+                select(list[i].first)
                 search.value = ""
                 focused = null
                 playClick()
@@ -341,11 +341,11 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
         if (ColorPicker.open != null) return true
-        if (tabScroll.isOver(mouseX, mouseY, panelX(), panelX() + sidebar.toInt())) {
+        if (tabScroll.over(mouseX, mouseY, panelX(), panelX() + sidebar.toInt())) {
             tabScroll.scroll(scrollY)
             return true
         }
-        if (contentScroll.isOver(mouseX, mouseY, panelX() + sidebar.toInt(), panelX() + panelW())) {
+        if (contentScroll.over(mouseX, mouseY, panelX() + sidebar.toInt(), panelX() + panelW())) {
             contentScroll.scroll(scrollY)
             return true
         }
@@ -372,7 +372,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         else ImportFlow.fromFile(file)
     }
 
-    private fun selectTab(i: Int) {
+    private fun select(i: Int) {
         tabs[tab].page.unfocus()
         tab = i
         ConfManager.config.general.lastTab = i

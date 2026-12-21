@@ -27,7 +27,7 @@ import org.joml.Matrix4f
 import java.util.Optional
 import kotlin.math.abs
 
-// blocks rift entities places for you
+// blocks rift mobs place for you
 object CruxHelper {
 
     private const val SCRIBE_XZ = 20
@@ -73,8 +73,8 @@ object CruxHelper {
             shell.clear()
             return
         }
-        keepShells()
-        forgetDone(lvl, c)
+        shells()
+        forget(lvl, c)
         findMobs(lvl, player)
     }
 
@@ -91,7 +91,7 @@ object CruxHelper {
     private fun near(p: BlockPos, m: Mob) = abs(p.x + 0.5 - m.x) <= SCRIBE_XZ && abs(p.z + 0.5 - m.z) <= SCRIBE_XZ
 
     // ice landing together = one shell
-    private fun keepShells() {
+    private fun shells() {
         val left = shell.toHashSet()
         shell.clear()
         while (left.isNotEmpty()) {
@@ -112,7 +112,7 @@ object CruxHelper {
         }
     }
 
-    private fun forgetDone(lvl: ClientLevel, c: Conf.Crux) {
+    private fun forget(lvl: ClientLevel, c: Conf.Crux) {
         coal.removeIf { !c.scribe || !lvl.getBlockState(it).`is`(Blocks.COAL_BLOCK) } // gold = done
         ice.removeIf { !c.frozille || !lvl.getBlockState(it).`is`(Blocks.ICE) } // broken
     }

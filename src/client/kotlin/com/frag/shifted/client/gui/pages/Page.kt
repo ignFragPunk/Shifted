@@ -6,7 +6,7 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 
-// ShiftedScreen draws the frame around it and scrolls it
+// the screen draws the frame and scrolls it
 interface Page {
     // draws from top down, returns the bottom
     fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,

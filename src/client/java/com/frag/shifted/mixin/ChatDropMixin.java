@@ -15,6 +15,6 @@ public class ChatDropMixin {
     @ModifyVariable(method = "addServerSystemMessage(Lnet/minecraft/network/chat/Component;)V",
             at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0)
     private Component shifted$renameDrop(Component message) {
-        return SkillNumbers.INSTANCE.convert(DropChance.INSTANCE.add(message, ItemRenamer.INSTANCE.renameDropLine(message)));
+        return SkillNumbers.INSTANCE.convert(DropChance.INSTANCE.add(message, ItemRenamer.INSTANCE.drop(message)));
     }
 }

@@ -29,7 +29,7 @@ object ItemRenamer {
     }
 
     // lines only from hypixel
-    fun renameDropLine(message: Component): Component =
+    fun drop(message: Component): Component =
         if (OWN_LINE.containsMatchIn(message.string.replace(Sidebar.COLOR, ""))) rename(message) else message
 
     // swaps every renamed name in the text
@@ -41,13 +41,13 @@ object ItemRenamer {
             Optional.empty()
         }, Style.EMPTY)
         val flat = pieces.joinToString("") { it.second }
-        val hits = findHits(flat)
+        val hits = find(flat)
         if (hits.isEmpty()) return text
         return rebuild(pieces, flat, hits)
     }
 
     // start, end and which name
-    private fun findHits(flat: String): List<Triple<Int, Int, String>> {
+    private fun find(flat: String): List<Triple<Int, Int, String>> {
         val hits = mutableListOf<Triple<Int, Int, String>>()
         var from = 0
         while (true) {
@@ -115,7 +115,7 @@ object ItemRenamer {
     }
 
     // an item's name without colors, stars, pet level, tier or reforge
-    fun baseName(stack: ItemStack): String {
+    fun base(stack: ItemStack): String {
         if (stack.isEmpty) return ""
         var name = stack.hoverName.string.replace(Sidebar.COLOR, "").replace(STARS, "").trim()
         name = PET_LEVEL.replace(name, "") // pet name only

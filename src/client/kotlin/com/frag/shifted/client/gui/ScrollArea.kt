@@ -29,7 +29,7 @@ class ScrollArea {
         offset = Fx.approach(offset, target, dt, SPEED)
     }
 
-    fun isOver(mx: Double, my: Double, x1: Int, x2: Int): Boolean =
+    fun over(mx: Double, my: Double, x1: Int, x2: Int): Boolean =
         mx >= x1 && mx < x2 && my >= viewTop && my < viewTop + viewH
 
     fun drawBar(ctx: GuiGraphicsExtractor, x: Int) {

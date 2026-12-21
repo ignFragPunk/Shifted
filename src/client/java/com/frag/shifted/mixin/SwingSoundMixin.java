@@ -16,6 +16,6 @@ public class SwingSoundMixin {
     @Inject(method = "handleSoundEvent", at = @At("HEAD"), require = 0)
     private void shifted$swingSound(ClientboundSoundPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread()) return;
-        Assist.INSTANCE.onSound(packet.getSound().value(), new Vec3(packet.getX(), packet.getY(), packet.getZ()));
+        Assist.INSTANCE.sound(packet.getSound().value(), new Vec3(packet.getX(), packet.getY(), packet.getZ()));
     }
 }

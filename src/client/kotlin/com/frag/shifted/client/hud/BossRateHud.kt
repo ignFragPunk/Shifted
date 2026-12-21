@@ -41,7 +41,7 @@ object BossRateHud : ShiftedHud {
         val name = type.display + (BossRate.tier?.let { " $it" } ?: "")
         val s = BossRate.session(type) ?: return listOf(name to Theme.HUD_ACCENT,
             (if (BossRate.startSeen) "  1 kill for /h" else "  2 kills for /h") to Theme.HUD_HINT)
-        val rate = BossRate.perHour(s)
+        val rate = BossRate.rate(s)
         val paused = BossRate.paused(s)
         return listOfNotNull(
             name to Theme.HUD_ACCENT,

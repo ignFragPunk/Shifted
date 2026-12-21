@@ -1,6 +1,6 @@
 package com.frag.shifted.client.features.vampire
 
-// every Bloodfiend mechanic
+// every bloodfiend mechanic
 object Bloodfiend {
     class Mechanic(val key: String, val label: String, val color: Int, val x: Float, val y: Float, val scale: Float = 1f)
 

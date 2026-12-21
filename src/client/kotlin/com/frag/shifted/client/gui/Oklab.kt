@@ -4,7 +4,7 @@ import kotlin.math.cbrt
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-// color math, mixing in OKLab doesn't go gray in the middle like rgb does
+// oklab mixing doesn't go gray in the middle like rgb
 object Oklab {
     fun mix(a: Int, b: Int, t: Float): Int {
         val p = lab(a)

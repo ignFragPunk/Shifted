@@ -23,7 +23,7 @@ object BossTracker {
     private val HEALTH = Regex("""^(?:☠\s*)?(.+?)\s+([\d.,]+[kKmM]?)(?:/([\d.,]+[kKmM]?))?❤""")
     private val ROMAN = Regex("""\s([IVX]+)$""")
     private val SPRING = Regex("""^BOOM (\d+(?:\.\d+)?)s$""") // spring tower
-    private val ICHOR = Regex("""^(\d+(?:\.\d+)?)s$""") // thanks hypixel for making this shit hard to track
+    private val ICHOR = Regex("""^(\d+(?:\.\d+)?)s$""") // thanks hypixel for making ts hard to track
 
     // timings and offsets \\
     private const val SAME_CAST_MS = 1000L
@@ -126,8 +126,8 @@ object BossTracker {
             level = lvl
         }
         // fallback: read every name again once a second
-        if (++ticks % 20 == 0) for (e in lvl.entitiesForRendering()) e.customName?.let { onName(e.id, it.string) }
-        forgetGone(lvl)
+        if (++ticks % 20 == 0) for (e in lvl.entitiesForRendering()) e.customName?.let { nametag(e.id, it.string) }
+        forget(lvl)
 
         bosses = owners.mapNotNull { (id, owner) -> build(lvl, id, owner) }
         val me = client.player?.name?.string
@@ -150,19 +150,19 @@ object BossTracker {
             ichors.values.forEach { it.mine = false }
             towers.values.forEach { it.mine = false }
             springTrails.clear()
-            Hounds.newBoss()
+            Hounds.reset()
         }
         raw?.let {
-            lvl.getEntity(it.id)?.let { tag -> findBody(lvl, tag) }
-            claimTowers(lvl, it)
-            claimIchors(lvl, it)
+            lvl.getEntity(it.id)?.let { tag -> body(lvl, tag) }
+            tower(lvl, it)
+            ichor(lvl, it)
         }
-        mine = raw?.let { withEntities(it) }
+        mine = raw?.let { mechanics(it) }
     }
 
     fun owners(): Map<Int, String> = owners
 
-    private fun forgetGone(lvl: ClientLevel) {
+    private fun forget(lvl: ClientLevel) {
         for (map in listOf(owners, bars, healths, ichorEnds, barTicks)) map.keys.removeIf { lvl.getEntity(it) == null }
         for (latch in listOf(barOf, healthOf, bodyOf)) latch.keys.removeIf { it !in owners }
         towers.keys.removeIf { lvl.getEntity(it) == null }
@@ -192,15 +192,15 @@ object BossTracker {
         ichorCast = 0L
         ichorFirst = false
         ichorBoss = -1
-        Hounds.newBoss()
+        Hounds.reset()
         bodyId = -1
     }
 
     // a name arrived [packet] or was read again [fallback]
     // what it is, is decided by how it looks
-    fun onName(id: Int, raw: String) {
+    fun nametag(id: Int, raw: String) {
         val text = raw.replace(Sidebar.COLOR, "").trim()
-        Assist.onName(id, text)
+        Assist.nametag(id, text)
         owners.remove(id)
         val old = bars.remove(id)
         healths.remove(id)
@@ -220,7 +220,7 @@ object BossTracker {
                 if (t != null) t.left = secs
                 else spawns[id]?.let { towers[id] = Tower(it.x, it.y, it.z, it.at, secs) }
             }
-            ichor != null && onIchor(id) -> {
+            ichor != null && isIchor(id) -> {
                 val secs = ichor.groupValues[1].toDouble()
                 val i = ichors[id]
                 if (i != null) i.left = secs
@@ -273,7 +273,7 @@ object BossTracker {
         return (if (mult == 1.0) n else n.dropLast(1)).toDouble() * mult
     }
 
-    private fun withEntities(b: Boss): Boss {
+    private fun mechanics(b: Boss): Boss {
         val spring = towers.values.filter { it.mine }.minOfOrNull { it.left }
         val ichorTimes = ichors.values.filter { it.mine }.map { it.left }.sorted()
         val rest = b.mechanics - "KILLER SPRING" - "ICHOR"
@@ -283,8 +283,8 @@ object BossTracker {
     }
 
     // boss body \\
-    private fun findBody(lvl: ClientLevel, tag: Entity) {
-        if (lvl.getEntity(bodyId) != null) return // keep it while it exists, dying included
+    private fun body(lvl: ClientLevel, tag: Entity) {
+        if (lvl.getEntity(bodyId) != null) return // keep it while it exists, dying is included too
         bodyId = bodyUnder(lvl, tag)?.id ?: -1
     }
 
@@ -308,7 +308,7 @@ object BossTracker {
         if (body == null) { // body not found, fall back to the name tag
             val me = mine ?: return false
             val tag = lvl.getEntity(me.id) ?: return false
-            val near = nearest3(lvl, x, y + HEAD_DY, z)
+            val near = closest(lvl, x, y + HEAD_DY, z)
             return near == me.id && d3(tag, x, y + HEAD_DY, z) < within * within
         }
         val nearest = lvl.players().filter { it.gameProfile.name().trim() == "Bloodfiend" }
@@ -328,7 +328,7 @@ object BossTracker {
         return !body.isDeadOrDying
     }
 
-    fun myBossFeet(): Vec3? {
+    fun feet(): Vec3? {
         val lvl = level ?: return null
         lvl.getEntity(bodyId)?.let { return it.position() }
         val tag = mine?.let { lvl.getEntity(it.id) } ?: return null
@@ -341,14 +341,14 @@ object BossTracker {
             .mapNotNull { b -> lvl.getEntity(b.id)?.let { Mania(b.id, it.position().subtract(0.0, FEET_DY, 0.0)) } }
     }
 
-    private fun onIchor(id: Int): Boolean {
+    private fun isIchor(id: Int): Boolean {
         val s = spawns[id] ?: return false
         return spawns.any { (other, o) ->
             other != id && abs(o.x - s.x) < 0.3 && abs(o.z - s.z) < 0.3 && s.y - o.y in 1.5..3.5 && abs(o.at - s.at) < 300
         }
     }
 
-    private fun claimIchors(lvl: ClientLevel, me: Boss) {
+    private fun ichor(lvl: ClientLevel, me: Boss) {
         val now = System.currentTimeMillis()
         val mb = me.mechanics["MANIA"]
         if (mb != null && mb != maniaBar) maniaEnd = now + (mb * 1000).toLong()
@@ -373,11 +373,11 @@ object BossTracker {
         ichorDue = 0L
     }
 
-    fun onServerTick() {
+    fun ping() {
         serverTick++
     }
 
-    fun onHeart(x: Double, z: Double) {
+    fun heart(x: Double, z: Double) {
         hearts.addLast(Heart(serverTick, x, z))
         while (serverTick - hearts.first().at > 40L) hearts.removeFirst()
     }
@@ -424,7 +424,7 @@ object BossTracker {
     }
 
     // spring towers \\
-    private fun claimTowers(lvl: ClientLevel, me: Boss) {
+    private fun tower(lvl: ClientLevel, me: Boss) {
         if ("KILLER SPRING" !in me.mechanics) {
             springStart = 0L
             return
@@ -433,11 +433,11 @@ object BossTracker {
         val tag = lvl.getEntity(me.id) ?: return
         for (t in towers.values) {
             if (t.mine || abs(t.born - springStart) > SAME_CAST_MS) continue
-            if (nearest3(lvl, t.x, t.y + FEET_DY, t.z) == me.id && d3(tag, t.x, t.y + FEET_DY, t.z) < 9.0) t.mine = true
+            if (closest(lvl, t.x, t.y + FEET_DY, t.z) == me.id && d3(tag, t.x, t.y + FEET_DY, t.z) < 9.0) t.mine = true
         }
     }
 
-    fun onSpringPuff(x: Double, y: Double, z: Double) {
+    fun puff(x: Double, y: Double, z: Double) {
         val now = System.currentTimeMillis()
         springTrails.removeIf { now - it.last > SPRING_GAP_MS }
         val t = springTrails.filter { it.d3(x, y, z) < SPRING_STEP * SPRING_STEP }.minByOrNull { it.d3(x, y, z) }
@@ -453,7 +453,7 @@ object BossTracker {
         }
     }
 
-    fun springLandings(): List<Vec3> {
+    fun landings(): List<Vec3> {
         val now = System.currentTimeMillis()
         springTrails.removeIf { now - it.last > SPRING_GAP_MS }
         return springTrails.filter { it.mine && !it.landed && it.n in SPRING_SHOW until SPRING_FRAC.size }.mapNotNull { it.landing(SPRING_DY, SPRING_FALL) }
@@ -465,7 +465,7 @@ object BossTracker {
     }
 
     // math stuff \\
-    private fun nearest3(lvl: ClientLevel, x: Double, y: Double, z: Double): Int? =
+    private fun closest(lvl: ClientLevel, x: Double, y: Double, z: Double): Int? =
         bosses.minByOrNull { b -> lvl.getEntity(b.id)?.let { d3(it, x, y, z) } ?: Double.MAX_VALUE }?.id
 
     private fun d2(e: Entity, x: Double, z: Double) = (e.x - x) * (e.x - x) + (e.z - z) * (e.z - z)

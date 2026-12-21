@@ -19,7 +19,7 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
-// loads and saves shifted.json, imports/exports shared settings
+// loads and saves the config, and shares it
 object ConfManager {
 
     // files \\
@@ -60,30 +60,30 @@ object ConfManager {
 
     fun save() {
         try {
-            writeAtomic(FILE, GSON.toJson(config))
+            write(FILE, GSON.toJson(config))
         } catch (e: Exception) {
             Shifted.LOGGER.error("Could not save config to shifted.json:", e)
         }
     }
 
-    // export / import \\
+    // export | import \\
     // the config as shareable text
-    fun exportText(): String {
+    fun export(): String {
         val tree = GSON.toJsonTree(config).asJsonObject
         tree.getAsJsonObject("general")?.remove("lastTab")
         return GSON.toJson(tree)
     }
 
-    fun exportToFile(): Path {
+    fun exportFile(): Path {
         val f = EXPORTS.resolve("shifted-${LocalDateTime.now().format(STAMP)}.json")
-        writeAtomic(f, exportText())
+        write(f, export())
         return f
     }
 
     // reads a pasted config
-    fun checkImport(text: String): Pair<Conf?, String?> {
+    fun paste(text: String): Pair<Conf?, String?> {
         if (text.length > MAX_IMPORT_BYTES) return null to "That's too big to be a Shifted config"
-        // pasted from a Discord code block it may have ``` around it: keep only the { ... }
+        // discord code blocks add ``` around it, keep only the { }
         val start = text.indexOf('{')
         val end = text.lastIndexOf('}')
         if (start < 0 || end <= start) return null to "That isn't a Shifted config"
@@ -101,7 +101,7 @@ object ConfManager {
         when {
             !Files.isRegularFile(file) -> null to "That isn't a file"
             Files.size(file) > MAX_IMPORT_BYTES -> null to "That file is too big to be a Shifted config"
-            else -> checkImport(Files.readString(file))
+            else -> paste(Files.readString(file))
         }
     } catch (_: Exception) {
         null to "Couldn't read that file"
@@ -109,7 +109,7 @@ object ConfManager {
 
     // takes an import, keeping broadcasts
     // takes renames too unless asked to merge them
-    fun applyImport(cfg: Conf, withRenames: Boolean): Boolean {
+    fun import(cfg: Conf, withRenames: Boolean): Boolean {
         val mine = config.items
         if (withRenames) {
             cfg.items.colors = (mine.colors - cfg.items.renames.keys + cfg.items.colors).toMutableMap()
@@ -119,7 +119,7 @@ object ConfManager {
         }
         cfg.broadcast = config.broadcast
         if (GSON.toJson(cfg) == GSON.toJson(config)) return false // no backup/undo if nothing has changed
-        writeAtomic(BACKUP, GSON.toJson(config))
+        write(BACKUP, GSON.toJson(config))
         config = cfg
         Theme.load(cfg.general)
         save()
@@ -128,7 +128,7 @@ object ConfManager {
 
     fun canUndo() = Files.exists(BACKUP)
 
-    fun undoImport(): Boolean = try {
+    fun undo(): Boolean = try {
         config = parse(Files.readString(BACKUP), shifted = false)
         Theme.load(config.general)
         Files.delete(BACKUP)
@@ -171,7 +171,7 @@ object ConfManager {
     fun saveAccount() {
         val f = accountFile ?: return
         try {
-            writeAtomic(f, GSON.toJson(account))
+            write(f, GSON.toJson(account))
         } catch (e: Exception) {
             Shifted.LOGGER.warn("Could not save account data", e)
         }
@@ -207,7 +207,7 @@ object ConfManager {
     }
 
     // write to a temp file
-    private fun writeAtomic(file: Path, text: String) {
+    private fun write(file: Path, text: String) {
         Files.createDirectories(file.parent)
         val tmp = file.resolveSibling("${file.fileName}.tmp")
         Files.writeString(tmp, text)

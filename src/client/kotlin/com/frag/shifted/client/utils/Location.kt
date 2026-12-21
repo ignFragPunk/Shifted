@@ -31,11 +31,11 @@ object Location {
     }
 
     fun inRift(): Boolean {
-        return FabricLoader.getInstance().isDevelopmentEnvironment || apiIsland?.let { it == "rift" } ?: tabArea().contains("rift", ignoreCase = true)
+        return FabricLoader.getInstance().isDevelopmentEnvironment || apiIsland?.let { it == "rift" } ?: area().contains("rift", ignoreCase = true)
     }
 
     // the tab list
-    fun tabArea(): String {
+    fun area(): String {
         val now = System.currentTimeMillis()
         if (now - tabReadAt < 500) return tabArea
         tabReadAt = now

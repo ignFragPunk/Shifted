@@ -27,7 +27,7 @@ class VampirePage : Page {
     private val hud = Segmented(listOf("Off", "On"), if (bosses.hud) 1 else 0) { bosses.hud = it == 1 }.apply { w = 100 }
     private var exp = if (bosses.hud) 1f else 0f
 
-    // one Off/On and color per mechanic
+    // one on/off and color per mechanic
     private class Row(val m: Bloodfiend.Mechanic, val toggle: Segmented, val color: ColorPicker)
     private val rows = Bloodfiend.MECHANICS.map { m ->
         Row(m,

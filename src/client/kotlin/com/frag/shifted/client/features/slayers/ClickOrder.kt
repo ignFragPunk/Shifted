@@ -7,7 +7,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 
-// mc runs a tick's presses in its own order, not yours, so a click can go out with the wrong slot (MC-28289)
+// mc runs presses in its own order, so a click can use the wrong slot
 // your order would get changed ? that press and everything after it waits 1 tick
 object ClickOrder {
     private val queue = ArrayDeque<KeyMapping>() // your presses in order
@@ -27,7 +27,7 @@ object ClickOrder {
     }
 
     // every key and mouse press comes through here
-    fun onPress(key: InputConstants.Key) {
+    fun press(key: InputConstants.Key) {
         if (on()) for (k in tracked()) if (k.matches(key)) queue.addLast(k)
     }
 

@@ -13,7 +13,7 @@ object HudManager {
         HudElementRegistry.addLast(Shifted.id("huds")) { ctx, _ ->
             val mc = Minecraft.getInstance()
             if (mc.player == null || mc.gui.hud.isHidden) return@addLast
-            for (hud in all) if (hud.enabled()) drawAt(ctx, hud)
+            for (hud in all) if (hud.enabled()) draw(ctx, hud)
             Toasts.draw(ctx)
         }
     }
@@ -21,7 +21,7 @@ object HudManager {
     fun w(hud: ShiftedHud) = (hud.width() * hud.scale).toInt()
     fun h(hud: ShiftedHud) = (hud.height() * hud.scale).toInt()
 
-    fun screenPos(hud: ShiftedHud): Pair<Int, Int> {
+    fun pos(hud: ShiftedHud): Pair<Int, Int> {
         val win = Minecraft.getInstance().window
         val sw = win.guiScaledWidth
         val sh = win.guiScaledHeight
@@ -30,8 +30,8 @@ object HudManager {
         return Pair(x, y)
     }
 
-    fun drawAt(ctx: GuiGraphicsExtractor, hud: ShiftedHud) {
-        val (x, y) = screenPos(hud)
+    fun draw(ctx: GuiGraphicsExtractor, hud: ShiftedHud) {
+        val (x, y) = pos(hud)
         ctx.pose().pushMatrix()
         ctx.pose().translate(x.toFloat(), y.toFloat())
         ctx.pose().scale(hud.scale, hud.scale)

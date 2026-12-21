@@ -25,7 +25,7 @@ object BossRate {
     private const val SAVE_MS = 60_000L
     private const val SHOW_MS = 10_000L
     private const val BREAK = 3 // a boss taking 3x longer than normal = break
-    private const val MIN_CYCLE_MS = 60_000L // count a boss as at least 1 min, so fast kills don't turn every short wait into a break
+    private const val MIN_CYCLE_MS = 60_000L // a boss is 1 min at least, so short waits aren't breaks
 
     var lastType: Slayer? = null
         private set
@@ -50,12 +50,12 @@ object BossRate {
 
     fun register() {
         ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) onChat(message.string.replace(Sidebar.COLOR, ""))
+            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, ""))
         }
         ClientTickEvents.END_CLIENT_TICK.register {
             if (++ticks % 20 != 0 || !Location.onHypixel()) return@register
             clock()
-            readQuest()
+            quest()
         }
     }
 
@@ -69,7 +69,7 @@ object BossRate {
     }
 
     // counting \\
-    private fun onChat(text: String) {
+    private fun chat(text: String) {
         if (REBOOT.containsMatchIn(text) && atBossSpot()) rebooted = true
         if (STARTED.containsMatchIn(text)) questStart = System.currentTimeMillis()
         if (CANCELLED.containsMatchIn(text)) {
@@ -81,11 +81,11 @@ object BossRate {
         if (pending && level != null) {
             pending = false
             val type = Slayer.fromChat(level.groupValues[1]) ?: return
-            countKill(type)
+            kill(type)
         }
     }
 
-    private fun countKill(type: Slayer) {
+    private fun kill(type: Slayer) {
         val now = System.currentTimeMillis()
         val s = sessions.getOrPut(key(type)) {
             SlayerSession().apply {
@@ -125,7 +125,7 @@ object BossRate {
             rebooted = false
             away = false
         }
-        lastType?.let { session(it) }?.let { if (!away) it.activeMs += dt }
+        lastType?.let { session(it) }?.let { if (!away && atBossSpot()) it.activeMs += dt } // only time spent where that boss spawns
         acc.lastOnline = now
         if (now - lastSave > SAVE_MS) {
             lastSave = now
@@ -133,7 +133,7 @@ object BossRate {
         }
     }
 
-    private fun readQuest() {
+    private fun quest() {
         val lines = Sidebar.lines()
         areas = lines.mapNotNull { AREA.matchEntire(it)?.groupValues?.get(1) }
         val start = lines.indexOf("Slayer Quest")
@@ -168,7 +168,7 @@ object BossRate {
     fun paused(s: SlayerSession) = usual(s)?.let { liveMs(s) - s.killMs > BREAK * it } ?: false
 
     // bosses per hour
-    fun perHour(s: SlayerSession): Double? {
+    fun rate(s: SlayerSession): Double? {
         val n = if (s.startKnown) s.kills else s.kills - 1
         if (n < 1 || s.killMs <= 0L) return null
         val since = liveMs(s) - s.killMs

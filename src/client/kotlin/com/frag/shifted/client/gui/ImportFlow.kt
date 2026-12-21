@@ -21,33 +21,33 @@ object ImportFlow {
     }
 
     fun export() {
-        Minecraft.getInstance().keyboardHandler.clipboard = ConfManager.exportText()
+        Minecraft.getInstance().keyboardHandler.clipboard = ConfManager.export()
         try {
-            say("Copied to clipboard, also saved as ${ConfManager.exportToFile().fileName}", true)
+            say("Copied to clipboard, also saved as ${ConfManager.exportFile().fileName}", true)
         } catch (_: Exception) {
             say("Copied to clipboard (couldn't save the file)", true)
         }
     }
 
-    fun fromClipboard() = start(ConfManager.checkImport(Minecraft.getInstance().keyboardHandler.clipboard))
+    fun fromClipboard() = start(ConfManager.paste(Minecraft.getInstance().keyboardHandler.clipboard))
     fun fromFile(file: Path) = start(ConfManager.checkFile(file))
 
     private fun start(result: Pair<Conf?, String?>) {
         val (cfg, error) = result
         if (cfg == null) return say(error ?: "Import failed", false)
         if (cfg.items.renames.isEmpty()) finish(cfg, false)
-        else Minecraft.getInstance().gui.setScreen(ImportConfirmScreen(cfg))   // rename popup prompt
+        else Minecraft.getInstance().gui.setScreen(ImportConfirmScreen(cfg)) // rename popup prompt
     }
 
     fun finish(cfg: Conf, withRenames: Boolean) {
         val n = cfg.items.renames.size
-        if (!ConfManager.applyImport(cfg, withRenames)) say("That's already your config", true)
+        if (!ConfManager.import(cfg, withRenames)) say("That's already your config", true)
         else say(if (withRenames) "Imported, with $n item renames" else "Imported", true)
-        Minecraft.getInstance().gui.setScreen(ShiftedScreen())   // fresh menu
+        Minecraft.getInstance().gui.setScreen(ShiftedScreen()) // fresh menu
     }
 
     fun undo() {
-        if (ConfManager.undoImport()) say("Import undone", true) else say("Nothing to undo", false)
+        if (ConfManager.undo()) say("Import undone", true) else say("Nothing to undo", false)
         Minecraft.getInstance().gui.setScreen(ShiftedScreen())
     }
 }

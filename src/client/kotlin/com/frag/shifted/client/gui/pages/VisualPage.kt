@@ -34,14 +34,14 @@ class VisualPage : Page {
     private val to = TextField("Show as")
     private var newColor: Int? = null
     private val color = ColorPicker(null, null) { newColor = it }
-    private val add = PageBtn("Add") { addRename() }.apply { w = 50 }
+    private val add = PageBtn("Add") { rename() }.apply { w = 50 }
 
     // one row per saved rename
     private class Entry(val key: String, val picker: ColorPicker, val remove: PageBtn)
     private var entries = listOf<Entry>()
 
     init {
-        from.value = heldName()
+        from.value = held()
         rebuild()
     }
 
@@ -126,7 +126,7 @@ class VisualPage : Page {
 
     override fun keyPressed(event: KeyEvent): Boolean {
         if (to.focused && event.key() == InputConstants.KEY_RETURN) {
-            addRename()
+            rename()
             return true
         }
         return from.keyPressed(event) || to.keyPressed(event)
@@ -145,7 +145,7 @@ class VisualPage : Page {
     }
 
     // renames \\
-    private fun addRename() {
+    private fun rename() {
         val key = from.value.trim()
         val shown = to.value.trim()
         if (key.length < ConfManager.MIN_RENAME || shown.isEmpty()) return
@@ -171,6 +171,6 @@ class VisualPage : Page {
         }
     }
 
-    private fun heldName(): String =
-        Minecraft.getInstance().player?.mainHandItem?.let { ItemRenamer.baseName(it) } ?: ""
+    private fun held(): String =
+        Minecraft.getInstance().player?.mainHandItem?.let { ItemRenamer.base(it) } ?: ""
 }

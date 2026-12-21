@@ -141,7 +141,7 @@ object ManiaHelper {
         }
         if (tickGreen.isNotEmpty() || tickRed.isNotEmpty()) {
             if (repainted(tickGreen, tickRed)) repaintAt = tickAt
-            colorPath(tickGreen.toList(), tickRed.toList(), tickAt)
+            overlap(tickGreen.toList(), tickRed.toList(), tickAt)
             tickGreen.clear()
             tickRed.clear()
             tickKind.forEach { it.clear() }
@@ -150,7 +150,7 @@ object ManiaHelper {
     }
 
     private fun start(): Boolean {
-        val feet = BossTracker.myBossFeet() ?: return false
+        val feet = BossTracker.feet() ?: return false
         bx = floor(feet.x) + 0.5
         bz = floor(feet.z) + 0.5
         fx = feet.x
@@ -282,7 +282,7 @@ object ManiaHelper {
 
     // deciding the ring
     private fun decide(cells: List<BlockPos>, t: Long) {
-        val cyc = cycleOf(t)
+        val cyc = cycle(t)
         val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
         val flat = cells.filter { own(it.y) }
         if (cyc != null && cyc == unsure && !late(flat, t, manias)) return
@@ -347,7 +347,7 @@ object ManiaHelper {
     }
 
     private fun show(b: Int, cx: Double, cz: Double, t: Long) {
-        val k = cycleOf(t)
+        val k = cycle(t)
         if (b != ring && k != null && k == lock) return
         anchorAt(t)
         if (b != ring) anchor = phase(BossTracker.mine?.id, t) ?: anchor
@@ -357,10 +357,10 @@ object ManiaHelper {
         decidedAt = t
     }
 
-    private fun colorPath(green: List<BlockPos>, red: List<BlockPos>, t: Long) {
+    private fun overlap(green: List<BlockPos>, red: List<BlockPos>, t: Long) {
         val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
         if (manias.isEmpty() || red.isEmpty() || ended.values.any { twin(it.first) || fits(green, it.first) }) return
-        val k = cycleOf(t)
+        val k = cycle(t)
         var r = byKind(manias, t)
         if (r !in 1..4) {
             val mine = phase(BossTracker.mine?.id, t)?.let { mySlot(it).first >= 0 } ?: false
@@ -438,7 +438,7 @@ object ManiaHelper {
         val byR = (1..4).sortedBy { score[it] }
         if (score[byR[0]] > MISS * kinds.values.sum()) return -1
         val my = phase(BossTracker.mine?.id, t)
-        val k = cycleOf(t)
+        val k = cycle(t)
         val due = my != null && k != null && mySlot(my).first == 0 && k > (lock ?: Long.MIN_VALUE)
         if (score[0] <= score[byR[0]] && !due) return -1 // timing decides here
         if (score[byR[1]] == score[byR[0]]) return UNSURE
@@ -462,13 +462,13 @@ object ManiaHelper {
         return (1..4).filter { r -> gb.all { it == r } && r !in rb }.singleOrNull() ?: -1
     }
 
-    private fun cycleOf(t: Long): Long? =
+    private fun cycle(t: Long): Long? =
         phase(BossTracker.mine?.id, t)?.let { (it - SLOTS[0] + (CYCLE_MS - SLOTS[2]) / 2).floorDiv(CYCLE_MS) }
 
     private fun hide() {
         val now = now()
         val p = phase(BossTracker.mine?.id, now) ?: return
-        val k = cycleOf(now) ?: return
+        val k = cycle(now) ?: return
         if (k > decided && p - SLOTS[0] - k * CYCLE_MS > 0 && repaintAt > decidedAt && safe.isNotEmpty()) safe = emptyList()
     }
 
@@ -645,7 +645,7 @@ object ManiaHelper {
         val seen = HashSet<BlockPos>()
         val queue = ArrayDeque<BlockPos>()
         for ((k, y) in floorOf) {
-            val p = BlockPos(colX(k), onTop(lvl, colX(k), y, colZ(k)), colZ(k))
+            val p = BlockPos(colX(k), top(lvl, colX(k), y, colZ(k)), colZ(k))
             if (seen.add(p)) queue += p
         }
         fun visit(n: BlockPos) {
@@ -660,7 +660,7 @@ object ManiaHelper {
                 val x = p.x + sx
                 val z = p.z + sz
                 visit(BlockPos(x, p.y + 1, z))
-                visit(BlockPos(x, p.y, z))     // same height
+                visit(BlockPos(x, p.y, z)) // same height
                 if (!free(lvl, BlockPos(x, p.y + 1, z)) || !free(lvl, BlockPos(x, p.y + 2, z))) continue
                 var y = p.y
                 while (y > floorY - FAR && free(lvl, BlockPos(x, y, z))) y--
@@ -671,7 +671,7 @@ object ManiaHelper {
         return walk
     }
 
-    private fun onTop(lvl: ClientLevel, x: Int, y0: Int, z: Int): Int {
+    private fun top(lvl: ClientLevel, x: Int, y0: Int, z: Int): Int {
         var y = y0
         while (y < y0 + 3 && !free(lvl, BlockPos(x, y + 1, z))) y++
         return y
