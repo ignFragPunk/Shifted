@@ -18,7 +18,7 @@ object Toasts {
     private const val PAD = 8
     private const val STRIP = 2 // left color strip
     private const val H = 38
-    private const val MIN_W = 110
+    private const val MIN_W = 130
     private const val BAR_W = 200
     private const val MAX = 4
     private const val LINGER = 2000L

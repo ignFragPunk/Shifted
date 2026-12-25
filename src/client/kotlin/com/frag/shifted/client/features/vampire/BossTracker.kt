@@ -35,7 +35,7 @@ object BossTracker {
     private const val ICHOR_HP = 0.8 // first ichor is above 80%
     private const val MANIA_HP = 0.7 // mania 1 = 80%, mania 2 = 60%, etc...
     private const val STONEWRATH_UP = 8_000L // stonewrath are this long in the air
-    private const val STONEWRATH_AFTER = 13_300L // after a mania ends, same for every tier
+    private const val STONEWRATH_AFTER = 13_300L // after a mania ends, t1 has none
     private const val SPRING_STEP = 0.75 // max move between two puffs
     private const val SPRING_GAP_MS = 500L
     private const val SPRING_HEAD = 3.0
@@ -422,7 +422,7 @@ object BossTracker {
     // seconds until your boss's stonewrath
     fun stonewrathIn(): Double? {
         val b = own ?: return null
-        if ("MANIA" in b.mechanics) return null
+        if (b.tier == "I" || "MANIA" in b.mechanics) return null
         return ((maniaEnd + STONEWRATH_AFTER - System.currentTimeMillis()) / 1000.0).takeIf { it > 0 }
     }
 
