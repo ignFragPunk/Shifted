@@ -55,6 +55,16 @@ object Fx {
         ctx.fillGradient(x1, y1, x2, y1 + (y2 - y1) / 2, (alpha shl 24) or rgb, rgb)
     }
 
+    // a light moving once across a box, ms = time since it started
+    fun shine(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, rgb: Int, ms: Long) {
+        val head = (ms / 800f * (x2 - x1 + 45)).toInt()
+        for (y in y1 until y2 step 2) for (i in 0 until 26 step 2) {
+            val x = x1 + head - i - (y - y1) / 2
+            val a = (110 * (1f - abs(i - 13) / 13f)).toInt()
+            if (x in x1 until x2) ctx.fill(x, y, minOf(x + 2, x2), y + 2, (a shl 24) or rgb)
+        }
+    }
+
     // hover \\
     // t = how hovered (0..1)
     fun hover(ctx: GuiGraphicsExtractor, x1: Int, y1: Int, x2: Int, y2: Int, t: Float, glow: Glow) {

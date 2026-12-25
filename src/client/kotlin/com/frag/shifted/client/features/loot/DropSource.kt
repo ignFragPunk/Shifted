@@ -24,7 +24,7 @@ object DropSource {
 
     private const val RECENT_MS = 90_000L
     private const val KILL_MS = 3_000L
-    private const val KILL_RANGE = 24.0
+    private const val KILL_RANGE = 30.0
     private const val NEAR = 16.0
     private const val MAX_KILLS = 20
     private const val SHARE_MS = 5_000L
@@ -47,6 +47,7 @@ object DropSource {
     var sharedAt = 0L
         private set
     private var scan = 0
+    var lastHit = -1 // last mob that got hit
 
     fun register() {
         Chat.onMessage { chat(it.trim()) }
@@ -79,13 +80,16 @@ object DropSource {
     }
 
     // the sources this drop could have come from
-    fun of(item: DropData.Item): List<DropData.Source> {
+    fun of(item: DropData.Item, slayer: Boolean): List<DropData.Source> {
         val now = System.currentTimeMillis()
-        val all = item.from.filter { it.kind != "fishing" || now - seaAt < RECENT_MS }.ifEmpty { item.from }
+        val from = item.from.filter { slayer == (Slayer.fromBoard(it.mob) != null) }.ifEmpty { item.from }
+        val all = from.filter { it.kind != "fishing" || now - seaAt < RECENT_MS }.ifEmpty { from }
         if (all.map { it.chance }.distinct().size <= 1) return all
-        // hypixel sends the drop line with the death, the name only goes a second later
-        val dying = dying()
-        all.filter { s -> dying.any { same(s.mob, it) } }.let { if (it.isNotEmpty()) return it }
+        // the drop line comes right after the last hit, before the death
+        val hit = { e: LivingEntity -> !slayer && e.hurtTime > 7 && !e.isDeadOrDying }
+        for (mobs in listOf(named { it.id == lastHit && hit(it) }, named(hit), named { it.isDeadOrDying })) {
+            all.filter { s -> mobs.any { same(s.mob, it) } }.let { if (it.isNotEmpty()) return it }
+        }
         val recent = kills.filter { now - it.at < KILL_MS }
         recent.lastOrNull { k -> all.any { same(it.mob, k.name) } }?.let { last ->
             val killed = all.filter { s -> recent.any { last.at - it.at < 300L && same(s.mob, it.name) } }
@@ -162,16 +166,16 @@ object DropSource {
             .toSet()
     }
 
-    // mobs that died this second, their name stands over the body
-    private fun dying(): Set<String> {
+    // names of the mobs that match
+    private fun named(match: (LivingEntity) -> Boolean): Set<String> {
         val mc = Minecraft.getInstance()
         val player = mc.player ?: return emptySet()
         val level = mc.level ?: return emptySet()
-        val stands = level.entitiesForRendering().filterIsInstance<ArmorStand>()
+        val tags = level.entitiesForRendering().filter { it is ArmorStand && tag(it) != null }
         return level.entitiesForRendering()
-            .filter { it is LivingEntity && it !is ArmorStand && it.isDeadOrDying && it.distanceToSqr(player) < KILL_RANGE * KILL_RANGE }
-            .mapNotNull { body -> stands.firstOrNull { abs(it.x - body.x) < 0.6 && abs(it.z - body.z) < 0.6 && it.y - body.y in 0.0..3.0 }?.let { tag(it) } }
-            .map { name(it) }
+            .filter { it is LivingEntity && it !is ArmorStand && match(it) && it.distanceToSqr(player) < KILL_RANGE * KILL_RANGE }
+            .mapNotNull { body -> tags.firstOrNull { abs(it.x - body.x) < 0.6 && abs(it.z - body.z) < 0.6 && it.y - body.y in 0.0..3.5 } } // eman is tall
+            .map { name(tag(it)!!) }
             .toSet()
     }
 

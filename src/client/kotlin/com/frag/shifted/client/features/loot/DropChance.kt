@@ -14,8 +14,8 @@ import kotlin.math.roundToLong
 object DropChance {
 
     // text \\
-    private val DROP = Regex("""^\s*(?:[A-Z]+ )*DROP!\s+(.+?)(?:\s+\(\+([\d,.]+)%?\s*\S?\s*Magic Find\))?\s*$""")
-    private val COUNT = Regex("""^(\d+)x\s+""")
+    private val DROP = Regex("""^\s*(?:[A-Z]+ )*DROP!\s+(.+?)(?:\s+\(\+([\d,.]+)%?\s*\S?\s*(?:Magic Find)?\))?\s*$""") // pests overbloom, same math
+    private val COUNT = Regex("""^\d+x\s+|\s+x\d+$""")
     private val RARITY = Regex("""^(?:COMMON|UNCOMMON|RARE|EPIC|LEGENDARY|MYTHIC)\s+""")
     private val LAST_COLOR = Regex("§([0-9a-f])[^§]*$")
 
@@ -27,7 +27,7 @@ object DropChance {
         val mf = m.groupValues[2].replace(",", "").toDoubleOrNull() ?: 0.0
         val slayer = m.groupValues[1].trim().startsWith("(")
         var name = m.groupValues[1].trim().removeSurrounding("(", ")").trim()
-        val count = COUNT.find(name)?.groupValues?.get(1)?.toInt() ?: 1
+        val count = COUNT.find(name)?.value?.filter { it.isDigit() }?.toInt() ?: 1
         name = name.replace(COUNT, "").replace(RARITY, "")
         val color = code(original, name)
         name = DropData.book(name)
@@ -36,7 +36,7 @@ object DropChance {
         if (items.isEmpty()) return shown
         items.filter { it.color == color }.let { if (it.isNotEmpty()) items = it }
 
-        var sources = items.flatMap { DropSource.of(it) }
+        var sources = items.flatMap { DropSource.of(it, slayer) }
         sources.filter { it.count == count }.let { if (it.isNotEmpty() && count > 1) sources = it }
         val share = if (slayer) LootShare.slayer(name, color, count) else LootShare.diana(sources)
         if (slayer && share == LootShare.Share.OWN) DropOdds.drop(items, mf) // loot share can have a different mf

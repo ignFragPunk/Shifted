@@ -19,6 +19,7 @@ class Conf {
         internal const val MANIA_MSG = "Mania {n}"
         internal const val PHASE_MSG = "Phase skip failed"
         internal const val LOOT_MSG = "Lootshare on {owner}'s boss secured"
+        internal const val TIME_MSG = "{boss} killed in {time}"
     }
 
     // choices \\
@@ -67,6 +68,7 @@ class Conf {
         var hudX = SLAYERS_X
         var hudY = SLAYERS_Y
         var spawnAlert = true
+        var killTime = true
         var lockMode = LockMode.OFF
         var svenHighlight = true
         var svenTracer = true
@@ -124,10 +126,12 @@ class Conf {
         var mania = Channel.PARTY
         var phase = Channel.PARTY
         var loot = Channel.PARTY
+        var time = Channel.OFF
         var spawnMsg = SPAWN_MSG
         var maniaMsg = MANIA_MSG
         var phaseMsg = PHASE_MSG
         var lootMsg = LOOT_MSG
+        var timeMsg = TIME_MSG
     }
 
     class Crux {
@@ -158,11 +162,13 @@ class Conf {
         broadcast.mania = Channel.entries.firstOrNull { it == broadcast.mania } ?: Channel.OFF
         broadcast.phase = Channel.entries.firstOrNull { it == broadcast.phase } ?: Channel.OFF
         broadcast.loot = Channel.entries.firstOrNull { it == broadcast.loot } ?: Channel.OFF
+        broadcast.time = Channel.entries.firstOrNull { it == broadcast.time } ?: Channel.OFF
 
-        broadcast.spawnMsg = chatSafe(broadcast.spawnMsg, SPAWN_MSG)
-        broadcast.maniaMsg = chatSafe(broadcast.maniaMsg, MANIA_MSG)
-        broadcast.phaseMsg = chatSafe(broadcast.phaseMsg, PHASE_MSG)
-        broadcast.lootMsg = chatSafe(broadcast.lootMsg, LOOT_MSG)
+        broadcast.spawnMsg = chat(broadcast.spawnMsg, SPAWN_MSG)
+        broadcast.maniaMsg = chat(broadcast.maniaMsg, MANIA_MSG)
+        broadcast.phaseMsg = chat(broadcast.phaseMsg, PHASE_MSG)
+        broadcast.lootMsg = chat(broadcast.lootMsg, LOOT_MSG)
+        broadcast.timeMsg = chat(broadcast.timeMsg, TIME_MSG)
 
         @Suppress("SENSELESS_COMPARISON")
         bosses.spots.entries.removeIf { it.value == null }
@@ -184,5 +190,5 @@ class Conf {
 
     private fun pos(v: Float, def: Float) = if (v.isNaN()) def else v.coerceIn(0f, 1f)
     private fun size(v: Float) = if (v.isNaN()) 1f else v.coerceIn(0.5f, 3f)
-    private fun chatSafe(s: String, def: String) = StringUtil.filterText(s).trim().take(100).ifEmpty { def }
+    private fun chat(s: String, def: String) = StringUtil.filterText(s).trim().take(100).ifEmpty { def }
 }

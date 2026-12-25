@@ -10,7 +10,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 
-// spawn + mania + phase fail callouts to party
+// callouts to party chat
 object Broadcast {
 
     // chat text \\
@@ -110,6 +110,10 @@ object Broadcast {
             stoneAt = 0L
             send(cfg.phase, fill(cfg.phaseMsg))
         }
+    }
+
+    fun killed(time: String, pb: String) {
+        send(cfg.time, pb + fill(cfg.timeMsg.replace("{time}", time)))
     }
 
     private fun fill(msg: String): String {

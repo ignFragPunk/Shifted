@@ -29,6 +29,7 @@ object Theme {
     const val READY_RGB = 0x8CFFB0
     const val READY = OPAQUE or READY_RGB
     const val DANGER = 0xFFFF6B6B.toInt()
+    const val GOLD_RGB = 0xFFC857
 
     // state \\
     private val accentFade = Fade(ACCENT_DEFAULT)

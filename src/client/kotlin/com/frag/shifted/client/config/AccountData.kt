@@ -11,6 +11,7 @@ class AccountData {
     var dry = mutableMapOf<String, DryStreak>()
     var dyeYear = 0L // last year you opened vincent's dyes menu
     var sangria = 1 // its boost that year
+    var best = mutableMapOf<String, Long>() // fastest kill of each boss
 }
 
 class DryStreak {

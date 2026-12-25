@@ -3,16 +3,24 @@ package com.frag.shifted.client.features.slayers
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.config.SlayerSession
 import com.frag.shifted.client.features.loot.DropOdds
+import com.frag.shifted.client.features.vampire.BossTracker
+import com.frag.shifted.client.features.vampire.Broadcast
+import com.frag.shifted.client.gui.Theme
+import com.frag.shifted.client.hud.Toasts
 import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
+import com.frag.shifted.client.utils.Time
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 
-// counts slayer kills from chat and quest info from the sidebar
+// slayer kills, kill times and quest info
 object BossRate {
 
     // chat text \\
     private val STARTED = Regex("""^\s*SLAYER QUEST STARTED!""", RegexOption.MULTILINE)
+    private val SPAWNED = Regex("""^\s*SLAYER BOSS! The .+ spawned!""", RegexOption.MULTILINE)
     private val COMPLETE = Regex("""^\s*SLAYER QUEST COMPLETE!""", RegexOption.MULTILINE)
     private val LEVEL = Regex("""^\s*(\w+) Slayer LVL \d+""", RegexOption.MULTILINE)
     private val CANCELLED = Regex("""^\s*(Your Slayer Quest has been cancelled!|SLAYER QUEST FAILED!)""", RegexOption.MULTILINE)
@@ -25,6 +33,7 @@ object BossRate {
     private const val AFK_MS = 8 * 3_600_000L // no kill this long = that session resets
     private const val SAVE_MS = 60_000L
     private const val SHOW_MS = 10_000L
+    private const val DEAD_MS = 3_000L // quest complete comes 1.5s after 0 hp
     private const val BREAK = 3 // a boss taking 3x longer than normal = break
     private const val MIN_CYCLE_MS = 60_000L // a boss is 1 min at least, so short waits aren't breaks
 
@@ -46,6 +55,8 @@ object BossRate {
     private var lastSave = 0L
     private var pending = false
     private var questStart = 0L
+    private var spawnAt = 0L
+    private var deadAt = 0L // last death, inferno's demons die first
     private var rebooted = false
     private var away = false
 
@@ -70,9 +81,14 @@ object BossRate {
     // counting \\
     private fun chat(text: String) {
         if (REBOOT.containsMatchIn(text) && atBossSpot()) rebooted = true
-        if (STARTED.containsMatchIn(text)) questStart = System.currentTimeMillis()
+        if (STARTED.containsMatchIn(text)) {
+            questStart = System.currentTimeMillis()
+            spawnAt = 0L
+        }
+        if (SPAWNED.containsMatchIn(text) && spawnAt == 0L) spawnAt = System.currentTimeMillis()
         if (CANCELLED.containsMatchIn(text)) {
             questStart = 0L
+            spawnAt = 0L
             pending = false
         }
         if (COMPLETE.containsMatchIn(text)) pending = true
@@ -82,6 +98,11 @@ object BossRate {
             val type = Slayer.fromChat(level.groupValues[1]) ?: return
             kill(type)
         }
+    }
+
+    // death packet
+    fun died(id: Int) {
+        if (spawnAt > 0L && BossTracker.isBody(id)) deadAt = System.currentTimeMillis()
     }
 
     private fun kill(type: Slayer) {
@@ -101,7 +122,26 @@ object BossRate {
         DropOdds.kill(type, now)
         lastType = type
         lastKillAt = now
+        if (spawnAt > 0L) time(key(type), (if (now - deadAt < DEAD_MS) deadAt else now) - spawnAt)
+        spawnAt = 0L
         ConfManager.saveAccount()
+    }
+
+    // spawn to 0 hp, or to quest complete if that wasn't seen
+    private fun time(boss: String, ms: Long) {
+        val best = ConfManager.account.best[boss]
+        val new = best == null || ms < best
+        if (new) ConfManager.account.best[boss] = ms
+        val took = Time.exact(ms)
+        val old = if (new) "" else " · best ${Time.exact(best)}"
+        val pb = if (new) "PERSONAL BEST! " else ""
+        if (ConfManager.config.slayers.killTime) {
+            val title = listOfNotNull(lastType?.display, tier, "killed").joinToString(" ")
+            Toasts.show(title, took + old.ifEmpty { " · personal best" }, shine = Theme.GOLD_RGB.takeIf { new })
+            val line = Component.literal("$pb$title in $took$old").withColor(if (new) Theme.GOLD_RGB else Theme.HUD_TEXT_RGB)
+            Minecraft.getInstance().schedule { Chat.send(line) } // below hypixel's message
+        }
+        Broadcast.killed(took, pb)
     }
 
     // break ? take it out of the boss time
