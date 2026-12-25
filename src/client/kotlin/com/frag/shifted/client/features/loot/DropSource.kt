@@ -3,11 +3,11 @@ package com.frag.shifted.client.features.loot
 import com.frag.shifted.client.features.slayers.BossRate
 import com.frag.shifted.client.features.slayers.Slayer
 import com.frag.shifted.client.features.slayers.Sven
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
@@ -49,9 +49,7 @@ object DropSource {
     private var scan = 0
 
     fun register() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
-        }
+        Chat.onMessage { chat(it.trim()) }
         ClientEntityEvents.ENTITY_UNLOAD.register { entity, _ -> unload(entity) }
         ClientTickEvents.END_CLIENT_TICK.register { if (++scan % 10 == 0 && Location.onHypixel()) findOwners() }
     }

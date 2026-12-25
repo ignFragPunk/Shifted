@@ -15,17 +15,16 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 
-// nausea remover, skill level numbers, and item renames
 class VisualPage : Page {
     private val visual get() = ConfManager.config.visual
     private val items get() = ConfManager.config.items
 
     // toggles \\
     private val nauseaTitle = "Remove nausea"
-    private val nausea = Segmented(listOf("Off", "On"), if (visual.noNausea) 1 else 0) { i -> visual.noNausea = i == 1 }.apply { w = 100 }
+    private val nausea = Segmented.toggle(visual.noNausea) { visual.noNausea = it }
 
     private val skillTitle = "Skill level numbers"
-    private val skill = Segmented(listOf("Off", "On"), if (visual.skillNums) 1 else 0) { i -> visual.skillNums = i == 1 }.apply { w = 100 }
+    private val skill = Segmented.toggle(visual.skillNums) { visual.skillNums = it }
 
     // item names \\
     private val namesTitle = "Item names"

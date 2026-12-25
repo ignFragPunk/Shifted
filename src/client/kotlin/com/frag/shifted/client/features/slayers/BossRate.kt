@@ -2,10 +2,11 @@ package com.frag.shifted.client.features.slayers
 
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.config.SlayerSession
+import com.frag.shifted.client.features.loot.DropOdds
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 
 // counts slayer kills from chat and quest info from the sidebar
 object BossRate {
@@ -25,7 +26,7 @@ object BossRate {
     private const val SAVE_MS = 60_000L
     private const val SHOW_MS = 10_000L
     private const val BREAK = 3 // a boss taking 3x longer than normal = break
-    private const val MIN_CYCLE_MS = 60_000L // a boss is 1 min at least, so short waits does not mean they are breaks
+    private const val MIN_CYCLE_MS = 60_000L // a boss is 1 min at least, so short waits aren't breaks
 
     var lastType: Slayer? = null
         private set
@@ -49,9 +50,7 @@ object BossRate {
     private var away = false
 
     fun register() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, ""))
-        }
+        Chat.onMessage(::chat)
         ClientTickEvents.END_CLIENT_TICK.register {
             if (++ticks % 20 != 0 || !Location.onHypixel()) return@register
             clock()
@@ -99,6 +98,7 @@ object BossRate {
         s.kills++
         s.killMs = s.activeMs
         s.lastKill = now
+        DropOdds.kill(type, now)
         lastType = type
         lastKillAt = now
         ConfManager.saveAccount()

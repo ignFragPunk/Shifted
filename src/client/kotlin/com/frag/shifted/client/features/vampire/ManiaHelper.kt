@@ -2,8 +2,8 @@ package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.utils.Buffers
+import com.frag.shifted.client.utils.Buffers.Companion.face
 import com.frag.shifted.client.utils.Location
-import com.mojang.blaze3d.vertex.VertexConsumer
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
@@ -14,7 +14,6 @@ import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
-import org.joml.Matrix4f
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -724,12 +723,4 @@ object ManiaHelper {
     }
 
     private fun joined(lvl: ClientLevel, n: BlockPos) = n in safeSet && lvl.getBlockState(n).isCollisionShapeFullBlock(lvl, n)
-
-    private fun face(vc: VertexConsumer, m: Matrix4f, ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float,
-                     cx: Float, cy: Float, cz: Float, dx: Float, dy: Float, dz: Float, c: Int) {
-        vc.addVertex(m, ax, ay, az).setColor(c)
-        vc.addVertex(m, bx, by, bz).setColor(c)
-        vc.addVertex(m, cx, cy, cz).setColor(c)
-        vc.addVertex(m, dx, dy, dz).setColor(c)
-    }
 }

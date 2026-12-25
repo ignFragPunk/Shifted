@@ -2,10 +2,9 @@ package com.frag.shifted.client.features.loot
 
 import com.frag.shifted.client.features.slayers.BossRate
 import com.frag.shifted.client.features.vampire.BossTracker
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
-import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Style
@@ -67,9 +66,7 @@ object LootShare {
     private var level: ClientLevel? = null
 
     fun register() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
-        }
+        Chat.onMessage { chat(it.trim()) }
         ClientTickEvents.END_CLIENT_TICK.register { client ->
             val lvl = client.level
             if (lvl != null && Location.onHypixel()) tick(lvl)

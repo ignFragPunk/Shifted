@@ -2,19 +2,29 @@ package com.frag.shifted.client.hud
 
 import com.frag.shifted.Shifted
 import com.frag.shifted.client.features.vampire.Bloodfiend
+import com.frag.shifted.client.features.vampire.PhaseSkip
+import com.frag.shifted.client.features.vampire.StakeAlert
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 object HudManager {
-    val all: List<ShiftedHud> = listOf(UbikHud, BossRateHud) + Bloodfiend.MECHANICS.map { MechanicHud(it) }
+    val all: List<ShiftedHud> = listOf(UbikHud, BossRateHud, DropOddsHud) + Bloodfiend.MECHANICS.map { MechanicHud(it) }
 
     fun register() {
         HudElementRegistry.addLast(Shifted.id("huds")) { ctx, _ ->
             val mc = Minecraft.getInstance()
             if (mc.player == null || mc.gui.hud.isHidden) return@addLast
             for (hud in all) if (hud.enabled()) draw(ctx, hud)
+            if (!StakeAlert.aimed()) PhaseSkip.crosshair(ctx)
+            StakeAlert.draw(ctx)
             Toasts.draw(ctx)
+        }
+        // the stake takes its place
+        HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR) { old ->
+            HudElement { ctx, delta -> if (!StakeAlert.aimed()) old.extractRenderState(ctx, delta) }
         }
     }
 

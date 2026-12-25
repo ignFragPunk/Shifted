@@ -38,7 +38,7 @@ object Tracers {
     private const val SKULL_MID = 1.75
 
     // tracer line adapted from SkyHanni (LGPL-2.1), https://github.com/hannibal002/SkyHanni
-    private val ON_TOP: RenderType by lazy {
+    val ON_TOP: RenderType by lazy {
         val pipeline = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
                 .withLocation(Shifted.id("pipeline/lines_on_top"))
@@ -61,6 +61,7 @@ object Tracers {
     }
 
     private fun on(key: String): Boolean {
+        if (key == "CLOTGOYLES" && PhaseSkip.hiding()) return false
         val b = ConfManager.config.bosses
         return b.hud && key in b.tracers && key !in b.hidden
     }

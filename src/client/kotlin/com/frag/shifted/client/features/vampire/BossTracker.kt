@@ -35,6 +35,7 @@ object BossTracker {
     private const val ICHOR_HP = 0.8 // first ichor is above 80%
     private const val MANIA_HP = 0.7 // mania 1 = 80%, mania 2 = 60%, etc...
     private const val STONEWRATH_UP = 8_000L // stonewrath are this long in the air
+    private const val STONEWRATH_AFTER = 13_300L // after a mania ends, same for every tier
     private const val SPRING_STEP = 0.75 // max move between two puffs
     private const val SPRING_GAP_MS = 500L
     private const val SPRING_HEAD = 3.0
@@ -136,7 +137,8 @@ object BossTracker {
         own = raw?.takeIf { it.owner == me }
         if (raw == null) bodyId = -1 // found no boss to track ¯\_(ツ)_/¯
         val id = tagId ?: -1
-        if (id != ichorBoss) {
+        // his tags can be gone for a tick when he is far
+        if (id != ichorBoss && (id != -1 || (owners[ichorBoss] ?: me) != me)) {
             ichorCast = 0L
             ichorFirst = false
             ichorBoss = id
@@ -197,7 +199,6 @@ object BossTracker {
     }
 
     // a name arrived [packet] or was read again [fallback]
-    // what it is, is decided by how it looks
     fun nametag(id: Int, raw: String) {
         val text = raw.replace(Sidebar.COLOR, "").trim()
         Assist.nametag(id, text)
@@ -418,6 +419,13 @@ object BossTracker {
         return IchorGuess(next, false)
     }
 
+    // seconds until your boss's stonewrath
+    fun stonewrathIn(): Double? {
+        val b = own ?: return null
+        if ("MANIA" in b.mechanics) return null
+        return ((maniaEnd + STONEWRATH_AFTER - System.currentTimeMillis()) / 1000.0).takeIf { it > 0 }
+    }
+
     fun ownIchors(): List<Entity> {
         val lvl = level ?: return emptyList()
         return ichors.filterValues { it.mine }.keys.mapNotNull { lvl.getEntity(it) }
@@ -440,7 +448,7 @@ object BossTracker {
     fun puff(x: Double, y: Double, z: Double) {
         val now = System.currentTimeMillis()
         springTrails.removeIf { now - it.last > SPRING_GAP_MS }
-        val t = springTrails.filter { it.d3(x, y, z) < SPRING_STEP * SPRING_STEP }.minByOrNull { it.d3(x, y, z) }
+        val t = springTrails.nearestTrail(x, y, z, SPRING_STEP)
         if (t != null) {
             t.last = now
             if (t.d3(x, y, z) < 0.0001) {

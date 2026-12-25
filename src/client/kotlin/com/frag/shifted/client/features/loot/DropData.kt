@@ -1,6 +1,7 @@
 package com.frag.shifted.client.features.loot
 
 import com.frag.shifted.Shifted
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Sidebar
 import com.google.gson.Gson
 
@@ -9,6 +10,9 @@ object DropData {
     class Source(val mob: String = "", val chance: Double = 0.0, val count: Int = 1,
                  val note: String? = null, val kind: String? = null)
     class Item(val name: String = "", val color: String = "", val from: List<Source> = emptyList())
+    class Drop(val id: String, val name: String, val chance: Double, val item: Item) {
+        val rgb get() = Chat.COLORS[item.color.toIntOrNull(16) ?: 15] // hypixel's color for it
+    }
     private class Data(val neuCommit: String = "", val items: Map<String, Item> = emptyMap(),
                        val seaCreatures: Map<String, String> = emptyMap())
 
@@ -17,6 +21,7 @@ object DropData {
 
     private var byName = mapOf<String, List<Item>>()
     private var books = mapOf<String, String>()
+    private var byMob = mapOf<String, List<Drop>>() // rare drops only
     private var catchLines = mapOf<String, String>() // sea creature catch line -> its name
 
     fun load() {
@@ -26,8 +31,12 @@ object DropData {
             val data = stream.reader(Charsets.UTF_8).use { Gson().fromJson(it, Data::class.java) }
             val map = HashMap<String, MutableList<Item>>()
             val bare = HashMap<String, String>()
+            val mobs = HashMap<String, MutableList<Drop>>()
             for ((id, item) in data.items) {
                 map.getOrPut(key(item.name)) { mutableListOf() }.add(item)
+                for (s in item.from) if (s.chance < 100) {
+                    mobs.getOrPut(s.mob.removePrefix("Riftstalker ")) { mutableListOf() }.add(Drop(id, label(id, item), s.chance, item))
+                }
                 bookName(id, item)?.let {
                     map.getOrPut(key(it)) { mutableListOf() }.add(item)
                     bare[key(it.removePrefix("Enchanted Book (").removeSuffix(")"))] = it
@@ -35,6 +44,7 @@ object DropData {
             }
             byName = map
             books = bare
+            byMob = mobs.mapValues { (_, d) -> d.sortedBy { it.chance } }
             catchLines = data.seaCreatures
             Shifted.LOGGER.info("Drop chances loaded: {} items (NEU {})", data.items.size, data.neuCommit.take(7))
         } catch (e: Exception) {
@@ -52,6 +62,17 @@ object DropData {
             .split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } }
         return "Enchanted Book ($ench ${ROMANS[lvl]})"
     }
+
+    // short name for menus, bundles all have the same one
+    private fun label(id: String, item: Item) = bookName(id, item)?.removeSurrounding("Enchanted Book (", ")")
+        ?: when (id) {
+            "ENCHANTED_BOOK_BUNDLE_THE_ONE" -> "The One IV"
+            "ENCHANTED_BOOK_BUNDLE_QUANTUM" -> "Quantum III"
+            else -> item.name
+        }
+
+    // rarest first
+    fun of(mob: String): List<Drop> = byMob[mob] ?: emptyList()
 
     fun find(name: String): List<Item> = byName[key(name)] ?: emptyList()
 

@@ -2,6 +2,9 @@ package com.frag.shifted.client.features.vampire
 
 import net.minecraft.world.phys.Vec3
 
+internal fun List<PuffTrail>.nearestTrail(x: Double, y: Double, z: Double, reach: Double) =
+    filter { it.d3(x, y, z) < reach * reach }.minByOrNull { it.d3(x, y, z) }
+
 // a smoke trail of something flying, its first puffs tell where it lands
 class PuffTrail(val x0: Double, val y0: Double, val z0: Double, var last: Long, val mine: Boolean) {
     var x = x0

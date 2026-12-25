@@ -8,30 +8,29 @@ import com.frag.shifted.client.gui.widgets.Segmented
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
-// bosses per hour hud and its reset, spawn notification, inventory lock, sven highlight, click swap order fix
 class SlayersPage : Page {
     private val slayers get() = ConfManager.config.slayers
 
     private val hudTitle = "Bosses per hour Hud"
-    private val hud = Segmented(listOf("Off", "On"), if (slayers.hud) 1 else 0) { i -> slayers.hud = i == 1 }.apply { w = 100 }
+    private val hud = Segmented.toggle(slayers.hud) { slayers.hud = it }
 
     private val resetTitle = "Reset the current bph session"
     private val reset = PageBtn("Reset") { BossRate.reset() }.apply { w = 100 }
 
     private val alertTitle = "Boss spawn notification"
-    private val alert = Segmented(listOf("Off", "On"), if (slayers.spawnAlert) 1 else 0) { i -> slayers.spawnAlert = i == 1 }.apply { w = 100 }
+    private val alert = Segmented.toggle(slayers.spawnAlert) { slayers.spawnAlert = it }
 
     private val lockTitle = "Inventory lock"
     private val lock = Segmented(listOf("Off", "Vamp", "All"), slayers.lockMode.ordinal) { i -> slayers.lockMode = Conf.LockMode.entries[i] }
 
     private val svenTitle = "Sven T5 highlight"
-    private val sven = Segmented(listOf("Off", "On"), if (slayers.svenHighlight) 1 else 0) { i -> slayers.svenHighlight = i == 1 }.apply { w = 100 }
+    private val sven = Segmented.toggle(slayers.svenHighlight) { slayers.svenHighlight = it }
 
     private val svenTracerTitle = "Sven T5 tracer"
-    private val svenTracer = Segmented(listOf("Off", "On"), if (slayers.svenTracer) 1 else 0) { i -> slayers.svenTracer = i == 1 }.apply { w = 100 }
+    private val svenTracer = Segmented.toggle(slayers.svenTracer) { slayers.svenTracer = it }
 
     private val orderTitle = "Click swap order fix"
-    private val order = Segmented(listOf("Off", "On"), if (slayers.clickOrder) 1 else 0) { i -> slayers.clickOrder = i == 1 }.apply { w = 100 }
+    private val order = Segmented.toggle(slayers.clickOrder) { slayers.clickOrder = it }
 
     override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle, svenTracerTitle, orderTitle)
 

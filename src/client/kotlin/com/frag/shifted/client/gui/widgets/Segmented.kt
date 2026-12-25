@@ -3,11 +3,8 @@ package com.frag.shifted.client.gui.widgets
 import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Glow
 import com.frag.shifted.client.gui.Theme
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 import kotlin.math.roundToInt
 
 // a row of choices
@@ -16,6 +13,11 @@ class Segmented(
     var selected: Int,
     private val onChange: (Int) -> Unit,
 ) {
+    companion object {
+        fun toggle(on: Boolean, width: Int = 100, change: (Boolean) -> Unit) =
+            Segmented(listOf("Off", "On"), if (on) 1 else 0) { change(it == 1) }.apply { w = width }
+    }
+
     var x = 0
     var y = 0
     var w = 180
@@ -53,7 +55,7 @@ class Segmented(
         if (i != selected) {
             selected = i
             onChange(i)
-            Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
+            Fx.click()
         }
         return true
     }

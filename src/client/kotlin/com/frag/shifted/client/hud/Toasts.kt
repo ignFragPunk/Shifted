@@ -19,6 +19,7 @@ object Toasts {
     private const val STRIP = 2 // left color strip
     private const val H = 38
     private const val MIN_W = 110
+    private const val BAR_W = 200
     private const val MAX = 4
     private const val LINGER = 2000L
 
@@ -70,7 +71,8 @@ object Toasts {
 
     private fun drawToast(ctx: GuiGraphicsExtractor, t: Toast, age: Long) {
         val font = Minecraft.getInstance().font
-        val w = maxOf(MIN_W, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2 + STRIP
+        val minW = if (t.bar != null) BAR_W else MIN_W
+        val w = maxOf(minW, font.width(t.title), t.parts.sumOf { font.width(it.first) }) + PAD * 2 + STRIP
         val x = ctx.guiWidth() - EDGE - w + ((w + EDGE) * (1f - slide(t, age))).toInt()
         val y = t.y.toInt()
         val inner = x + PAD + STRIP

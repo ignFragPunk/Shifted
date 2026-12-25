@@ -4,10 +4,9 @@ import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.features.slayers.BossAlert
 import com.frag.shifted.client.features.slayers.BossRate
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
-import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientLevel
 
@@ -16,7 +15,7 @@ object Broadcast {
 
     // chat text \\
     private val NO_PARTY = Regex("""^\s*You are not in a party""", RegexOption.MULTILINE)
-    private val IN_PARTY = Regex("""^\s*(?:Party > |Party Leader: |Party Members \(|You have joined .+'s party!|(?:\[[^\]]+] )?\w{1,16} (?:joined the party\.|invited (?:\[[^\]]+] )?\w{1,16} to the party!))""", RegexOption.MULTILINE) // invites and /p list count too
+    private val IN_PARTY = Regex("""^\s*(?:Party > |Party Leader: |Party Members \(|You have joined .+'s party!|(?:\[[^\]]+] )?\w{1,16} (?:joined the party\.|invited (?:\[[^\]]+] )?\w{1,16} to the party!))""", RegexOption.MULTILINE) // invites and /pl count too
     private val LEFT_PARTY = Regex("""^\s*(?:You left the party|.+ has disbanded the party|The party was disbanded|You have been kicked from the party)""", RegexOption.MULTILINE)
     private val SPACES = Regex("\\s+")
 
@@ -41,9 +40,7 @@ object Broadcast {
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick() }
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, ""))
-        }
+        Chat.onMessage(::chat)
     }
 
     private fun tick() {
@@ -78,12 +75,13 @@ object Broadcast {
         val lvl = Minecraft.getInstance().level
         if (lvl !== level) {
             shared.clear()
+            queue.clear()
             level = lvl
         }
         if (!Location.onHypixel() || !Location.inRift()) return
         val me = Minecraft.getInstance().player?.name?.string ?: return
         for (b in BossTracker.bosses) {
-            if (b.owner == me || b.id in shared || !Assist.done(b)) continue
+            if (b.owner == me || b.id in shared || Aggro.needsHit(b.id) || !Assist.done(b)) continue
             if (send(cfg.loot, fill(cfg.lootMsg.replace("{owner}", b.owner)))) shared += b.id
         }
     }

@@ -5,9 +5,7 @@ import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
-import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
-import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
@@ -27,9 +25,7 @@ object UbikReminder {
     private var lastReminder = 0L
 
     fun register() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (overlay || !Location.onHypixel()) return@register
-            val text = message.string.replace(Sidebar.COLOR, "")
+        Chat.onMessage { text ->
             if (GAME_END.containsMatchIn(text)) played(System.currentTimeMillis())
             WAIT.find(text)?.let { cooldown(it) }
         }

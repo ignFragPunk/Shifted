@@ -11,14 +11,13 @@ import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
 // drag to move, scroll to resize, esc puts it back
-class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edit HUD")) {
-
+class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edit Hud")) {
     private val original = HudManager.all.associateWith { Triple(it.posX, it.posY, it.scale) } // for cancel
     private var dragging: ShiftedHud? = null
     private var grabX = 0.0
     private var grabY = 0.0
     private var saved = false
-    private var last = System.nanoTime()
+    private val timer = Fx.FrameTimer()
 
     private val saveBtn = PageBtn("Save", primary = true) { save() }.apply { w = 80 }
     private val cancelBtn = PageBtn("Cancel") { onClose() }.apply { w = 80 }
@@ -39,7 +38,7 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
         val hot = dragging ?: hudAt(mouseX.toDouble(), mouseY.toDouble())
         for (hud in HudManager.all) drawHud(ctx, hud, hud == hot)
         ctx.centeredText(font, "Drag to move - Scroll to resize - ESC to cancel", width / 2, 10, Theme.HUD_TEXT)
-        val dt = frameDt()
+        val dt = timer.tick()
         saveBtn.draw(ctx, font, mouseX, mouseY, dt)
         cancelBtn.draw(ctx, font, mouseX, mouseY, dt)
     }
@@ -54,13 +53,6 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
             val label = if (hud.showName) "${hud.name}  $size" else size
             ctx.text(font, label, x.coerceAtMost(maxOf(0, width - font.width(label))), maxOf(0, y - 11), Theme.HUD_TEXT)
         }
-    }
-
-    private fun frameDt(): Float {
-        val now = System.nanoTime()
-        val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
-        last = now
-        return dt
     }
 
     // input \\
@@ -102,7 +94,6 @@ class HudEditScreen(private val parent: Screen?) : Screen(Component.literal("Edi
         mx >= x && mx < x + HudManager.w(hud) && my >= y && my < y + HudManager.h(hud)
     }
 
-    // save / cancel
     private fun save() {
         saved = true
         ConfManager.save()

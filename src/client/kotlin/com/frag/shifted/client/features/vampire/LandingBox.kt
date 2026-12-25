@@ -44,7 +44,7 @@ object LandingBox {
     }
 
     // w wide, h tall, standing on p
-    private fun box(vc: VertexConsumer, e: PoseStack.Pose, cam: Vec3, p: Vec3, w: Double, h: Double, color: Int) {
+    fun box(vc: VertexConsumer, e: PoseStack.Pose, cam: Vec3, p: Vec3, w: Double, h: Double, color: Int) {
         val x0 = (p.x - w / 2 - cam.x).toFloat()
         val y0 = (p.y - cam.y).toFloat()
         val z0 = (p.z - w / 2 - cam.z).toFloat()
@@ -82,13 +82,13 @@ object LandingBox {
     }
 
     fun line(vc: VertexConsumer, e: PoseStack.Pose, ax: Float, ay: Float, az: Float,
-             bx: Float, by: Float, bz: Float, color: Int) {
+             bx: Float, by: Float, bz: Float, color: Int, width: Float = LINE_WIDTH) {
         val len = sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az))
         if (len <= 0f) return
         val nx = (bx - ax) / len
         val ny = (by - ay) / len
         val nz = (bz - az) / len
-        vc.addVertex(e.pose(), ax, ay, az).setColor(color).setNormal(e, nx, ny, nz).setLineWidth(LINE_WIDTH)
-        vc.addVertex(e.pose(), bx, by, bz).setColor(color).setNormal(e, nx, ny, nz).setLineWidth(LINE_WIDTH)
+        vc.addVertex(e.pose(), ax, ay, az).setColor(color).setNormal(e, nx, ny, nz).setLineWidth(width)
+        vc.addVertex(e.pose(), bx, by, bz).setColor(color).setNormal(e, nx, ny, nz).setLineWidth(width)
     }
 }

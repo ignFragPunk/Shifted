@@ -26,7 +26,9 @@
     "ServerTickMixin",
     "PingMixin",
     "SubtitleMixin",
-    "SwingSoundMixin"
+    "SwingSoundMixin",
+    "ClotHideMixin",
+    "ClotFadeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

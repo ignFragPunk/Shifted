@@ -6,20 +6,15 @@ import net.minecraft.client.Minecraft
 
 // where you are on hypixel and in the rift
 object Location {
-    private var apiSkyblock: Boolean? = null
     private var apiIsland: String? = null
     private var tabArea = ""
     private var tabReadAt = 0L
 
     fun register() {
         if (FabricLoader.getInstance().isModLoaded("hypixel-mod-api")) {
-            HypixelLocation.register { skyblock, mode ->
-                apiSkyblock = skyblock
-                apiIsland = mode
-            }
+            HypixelLocation.register { apiIsland = it }
         }
         ClientPlayConnectionEvents.DISCONNECT.register { _, _ ->
-            apiSkyblock = null
             apiIsland = null
         }
     }

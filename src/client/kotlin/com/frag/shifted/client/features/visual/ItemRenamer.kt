@@ -1,6 +1,7 @@
 package com.frag.shifted.client.features.visual
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback
 import net.minecraft.core.component.DataComponents
@@ -8,7 +9,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.network.chat.Style
 import net.minecraft.world.item.ItemStack
-import java.util.Optional
 
 // shows your renamed item names in tooltips + the hotbar and drop
 object ItemRenamer {
@@ -35,11 +35,7 @@ object ItemRenamer {
     // swaps every renamed name in the text
     fun rename(text: Component): Component {
         if (renames.isEmpty()) return text
-        val pieces = mutableListOf<Pair<Style, String>>()
-        text.visit<Unit>({ style, s ->
-            if (s.isNotEmpty()) pieces.add(style to s)
-            Optional.empty()
-        }, Style.EMPTY)
+        val pieces = Chat.pieces(text)
         val flat = pieces.joinToString("") { it.second }
         val hits = find(flat)
         if (hits.isEmpty()) return text

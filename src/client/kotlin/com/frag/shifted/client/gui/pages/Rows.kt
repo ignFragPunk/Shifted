@@ -38,6 +38,14 @@ object Rows {
         return row
     }
 
+    // clips the opened part and draws its line, returns the fade
+    fun beginGroup(ctx: GuiGraphicsExtractor, left: Int, right: Int, top: Int, bottom: Int, full: Int, t: Float): Int {
+        ctx.enableScissor(left - 6, top, right + 6, bottom + 1)
+        val a = (255 * t).toInt() shl 24
+        ctx.fill(left + 2, top + 2, left + 4, top + full - ROW + 10, a or Theme.ACCENT_RGB)
+        return a
+    }
+
     // sub opts
     fun sub(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, y: Int, title: String,
             ctrl: Segmented, a: Int, mouseX: Int, mouseY: Int, dt: Float): Int {

@@ -12,7 +12,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
-// ubik reminder + its hud and crux helper
 class RiftPage : Page {
     private val ubik get() = ConfManager.config.ubik
     private val crux get() = ConfManager.config.crux
@@ -24,17 +23,17 @@ class RiftPage : Page {
     private var ubikExp = if (ubik.mode == Conf.UbikMode.REPEAT) 1f else 0f
 
     private val hudTitle = "Show Ubik's cube timer on Hud"
-    private val ubikHud = Segmented(listOf("Off", "On"), if (ubik.hud) 1 else 0) { i -> ubik.hud = i == 1 }.apply { w = 100 }
+    private val ubikHud = Segmented.toggle(ubik.hud) { ubik.hud = it }
 
     // crux helper \\
     private val cruxTitle = "Crux helper"
     private val scribeTitle = "Scribe coal"
     private val alwaysTitle = "always visible"
     private val frozTitle = "Frozille ice"
-    private val cruxOn = Segmented(listOf("Off", "On"), if (crux.on) 1 else 0) { crux.on = it == 1 }.apply { w = 100 }
-    private val scribe = Segmented(listOf("Off", "On"), if (crux.scribe) 1 else 0) { crux.scribe = it == 1 }.apply { w = 100 }
-    private val scribeAlways = Segmented(listOf("Off", "On"), if (crux.scribeT) 1 else 0) { crux.scribeT = it == 1 }.apply { w = 100 }
-    private val frozille = Segmented(listOf("Off", "On"), if (crux.frozille) 1 else 0) { crux.frozille = it == 1 }.apply { w = 100 }
+    private val cruxOn = Segmented.toggle(crux.on) { crux.on = it }
+    private val scribe = Segmented.toggle(crux.scribe) { crux.scribe = it }
+    private val scribeAlways = Segmented.toggle(crux.scribeT) { crux.scribeT = it }
+    private val frozille = Segmented.toggle(crux.frozille) { crux.frozille = it }
     private var cruxExp = if (crux.on) 1f else 0f
     private var alwaysExp = if (crux.scribe) 1f else 0f
 
@@ -103,9 +102,7 @@ class RiftPage : Page {
         cruxOn.draw(ctx, font, mouseX, mouseY, dt)
 
         if (bottom > mainB) {
-            ctx.enableScissor(left - 6, mainB, right + 6, bottom + 1)
-            val a = (255 * cruxExp).toInt() shl 24
-            ctx.fill(left + 2, mainB + 2, left + 4, mainB + full - ROW + 10, a or Theme.ACCENT_RGB)
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, cruxExp)
             val py = mainB + 10
             var y = sub(ctx, font, left, right, py, scribeTitle, scribe, a, mouseX, mouseY, dt)
             y = Rows.subSubAnim(ctx, font, left, right, y, alwaysTitle, scribeAlways, a, alwaysExp, mouseX, mouseY, dt)

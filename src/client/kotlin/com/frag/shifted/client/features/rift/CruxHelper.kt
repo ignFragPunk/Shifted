@@ -4,6 +4,7 @@ import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.utils.Buffers
+import com.frag.shifted.client.utils.Buffers.Companion.face
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import com.mojang.renderpearl.api.pipeline.RenderPipeline
@@ -160,13 +161,5 @@ object CruxHelper {
             if (p.west() !in set) face(vc, m, x0, y0, z0, x0, y1, z0, x0, y1, z1, x0, y0, z1, c)
             if (p.east() !in set) face(vc, m, x1, y0, z0, x1, y0, z1, x1, y1, z1, x1, y1, z0, c)
         }
-    }
-
-    private fun face(vc: VertexConsumer, m: Matrix4f, ax: Float, ay: Float, az: Float, bx: Float, by: Float, bz: Float,
-                     cx: Float, cy: Float, cz: Float, dx: Float, dy: Float, dz: Float, c: Int) {
-        vc.addVertex(m, ax, ay, az).setColor(c)
-        vc.addVertex(m, bx, by, bz).setColor(c)
-        vc.addVertex(m, cx, cy, cz).setColor(c)
-        vc.addVertex(m, dx, dy, dz).setColor(c)
     }
 }

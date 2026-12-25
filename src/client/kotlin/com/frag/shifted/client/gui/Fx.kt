@@ -1,13 +1,32 @@
 package com.frag.shifted.client.gui
 
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.resources.sounds.SimpleSoundInstance
+import net.minecraft.sounds.SoundEvents
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.hypot
 
 // small drawing and animation helpers the gui shares
 object Fx {
+
+    fun click() {
+        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
+    }
+
+    class FrameTimer {
+        private var last = System.nanoTime()
+
+        // seconds since the last frame
+        fun tick(): Float {
+            val now = System.nanoTime()
+            val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
+            last = now
+            return dt
+        }
+    }
 
     // animation \\
     fun easeOut(t: Float): Float {

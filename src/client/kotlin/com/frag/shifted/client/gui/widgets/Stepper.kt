@@ -3,11 +3,8 @@ package com.frag.shifted.client.gui.widgets
 import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Glow
 import com.frag.shifted.client.gui.Theme
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 
 // [-] 30 min [+]
 class Stepper(
@@ -52,7 +49,7 @@ class Stepper(
                 val dir = if (b == 0) -1 else 1
                 value = ((value / step + dir) * step).coerceIn(min, max)
                 onChange(value)
-                Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
+                Fx.click()
             }
         }
         return true

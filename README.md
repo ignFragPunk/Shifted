@@ -14,7 +14,9 @@ you can open the gui with **`/shifted`**
 - **Mechanics Hud:** timers for your boss's mechanics, Each one can be hidden, and each has its own color
 - **Mania helper:** highlights the safe blocks during mania, works even with bosses near yours
 - **Mania ending warning:** tells you when mania is safe and when it will end
-- **Ichor early warning:** a predictor that tells you when ichor will spawn
+- **Ichor predictor:** tells you when ichor will spawn
+- **Steak indicator:** outlines the boss and highlights your steak slot when you can use it
+- **Phase skip helper:** helps you hit the boss between manias and shows when stonewrath will happen, with an option to hide clotgoyles
 - **Landing boxes:** a 3D box that shows you where clotgoyles and killer spring tower will land
 - **Tracers:** lines to your boss's Ichor, killer spring tower and clotgoyles
 - **Chat broadcasts** *(optional)*: sends your boss spawn, loot share message, each mania and phase fails to **party** chat, with messages that is customizable and these messages are sent automatically when enabled
@@ -44,6 +46,7 @@ you can open the gui with **`/shifted`**
 ### Loot
 
 - **Accurate drop chances:** displays the drop chance with your magic find for your drops in chat
+- **Dry streak Hud:** shows your kills and how dry you are on the drops you add
 
 ### Visual
 

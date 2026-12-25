@@ -1,11 +1,20 @@
 package com.frag.shifted.client.utils
 
 import com.frag.shifted.client.gui.Theme
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
+import net.minecraft.network.chat.Style
+import java.util.Optional
 
 object Chat {
+    // the 16 chat colors
+    val COLORS = intArrayOf(
+        0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
+        0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
+    )
+
     // custom message color
     private val FROM get() = Theme.HUD_ACCENT_RGB
     private const val TO = 0x6FD3FF
@@ -15,6 +24,22 @@ object Chat {
         .append(Component.literal("[").withColor(Theme.HUD_HINT_RGB))
         .append(gradient("Shifted", FROM, TO))
         .append(Component.literal("] ").withColor(Theme.HUD_HINT_RGB))
+
+    // every hypixel chat line, no colors
+    fun onMessage(handler: (String) -> Unit) {
+        ClientReceiveMessageEvents.GAME.register { message, overlay ->
+            if (!overlay && Location.onHypixel()) handler(message.string.replace(Sidebar.COLOR, ""))
+        }
+    }
+
+    // the text cut where its style changes
+    fun pieces(text: Component) = buildList<Pair<Style, String>> {
+        text.visit<Unit>({ style, part ->
+            if (part.isNotEmpty()) add(style to part)
+            Optional.empty()
+        }, Style.EMPTY)
+    }
+
 
     fun send(msg: Component) {
         Minecraft.getInstance().gui.hud.chat.addClientSystemMessage(Component.empty().append(PREFIX).append(msg))

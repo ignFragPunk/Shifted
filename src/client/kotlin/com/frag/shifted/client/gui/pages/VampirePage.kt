@@ -3,13 +3,15 @@ package com.frag.shifted.client.gui.pages
 import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.features.vampire.Bloodfiend
+import com.frag.shifted.client.features.vampire.PhaseSkip
 import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.gui.pages.Rows.ROW
-import com.frag.shifted.client.gui.pages.Rows.sub
 import com.frag.shifted.client.gui.pages.Rows.subSubAnim
+import com.frag.shifted.client.gui.pages.Rows.sub
 import com.frag.shifted.client.gui.widgets.ColorPicker
 import com.frag.shifted.client.gui.widgets.Segmented
+import com.frag.shifted.client.gui.widgets.Stepper
 import com.frag.shifted.client.gui.widgets.TextField
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
@@ -17,46 +19,45 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 
-// the mechanics hud, the mania helper and the chat broadcasts
 class VampirePage : Page {
     private val bosses get() = ConfManager.config.bosses
     private val bc get() = ConfManager.config.broadcast
+    private val skip get() = ConfManager.config.skip
 
     // mechanics hud \\
     private val hudTitle = "Mechanics Hud"
-    private val hud = Segmented(listOf("Off", "On"), if (bosses.hud) 1 else 0) { bosses.hud = it == 1 }.apply { w = 100 }
+    private val hud = Segmented.toggle(bosses.hud) { bosses.hud = it }
     private var exp = if (bosses.hud) 1f else 0f
 
     // one on/off and color per mechanic
     private class Row(val m: Bloodfiend.Mechanic, val toggle: Segmented, val color: ColorPicker)
     private val rows = Bloodfiend.MECHANICS.map { m ->
         Row(m,
-            Segmented(listOf("Off", "On"), if (m.key in bosses.hidden) 0 else 1) { i ->
-                if (i == 1) bosses.hidden.remove(m.key) else bosses.hidden.add(m.key)
-            }.apply { w = 70 },
+            Segmented.toggle(m.key !in bosses.hidden, 70) {
+                if (it) bosses.hidden.remove(m.key) else bosses.hidden.add(m.key)
+            },
             ColorPicker(bosses.colors[m.key], m.color) { c ->
                 if (c == null) bosses.colors.remove(m.key) else bosses.colors[m.key] = c
             })
     }
 
     private val maniaTitle = "Mania ending warning"
-    private val maniaWarn = Segmented(listOf("Off", "On"), if (bosses.maniaLastRing) 1 else 0) { bosses.maniaLastRing = it == 1 }
-        .apply { w = 100 }
+    private val maniaWarn = Segmented.toggle(bosses.maniaLastRing) { bosses.maniaLastRing = it }
 
-    private val ichorTitle = "early warning"
+    private val ichorTitle = "predictor"
     private val ichorPre = Segmented(listOf("Off", "5s", "10s"), when (bosses.ichorPredict) { 5 -> 1; 10 -> 2; else -> 0 }) {
         bosses.ichorPredict = when (it) { 1 -> 5; 2 -> 10; else -> 0 }
     }.apply { w = 100 }
 
     private val boxTitle = "landing box"
-    private val clotBox = Segmented(listOf("Off", "On"), if (bosses.clotBox) 1 else 0) { bosses.clotBox = it == 1 }.apply { w = 100 }
-    private val springBox = Segmented(listOf("Off", "On"), if (bosses.springBox) 1 else 0) { bosses.springBox = it == 1 }.apply { w = 100 }
+    private val clotBox = Segmented.toggle(bosses.clotBox) { bosses.clotBox = it }
+    private val springBox = Segmented.toggle(bosses.springBox) { bosses.springBox = it }
 
     private val tracerTitle = "tracer"
     private val tracer = listOf("ICHOR", "KILLER SPRING", "CLOTGOYLES").associateWith { key ->
-        Segmented(listOf("Off", "On"), if (key in bosses.tracers) 1 else 0) {
-            if (it == 1) bosses.tracers.add(key) else bosses.tracers.remove(key)
-        }.apply { w = 100 }
+        Segmented.toggle(key in bosses.tracers) {
+            if (it) bosses.tracers.add(key) else bosses.tracers.remove(key)
+        }
     }
 
     private val nestT = HashMap<String, Float>()
@@ -65,42 +66,60 @@ class VampirePage : Page {
 
     // mania helper \\
     private val helpTitle = "Mania helper"
-    private val maniaHelp = Segmented(listOf("Off", "On"), if (bosses.maniaHelper) 1 else 0) { bosses.maniaHelper = it == 1 }
-        .apply { w = 100 }
+    private val maniaHelp = Segmented.toggle(bosses.maniaHelper) { bosses.maniaHelper = it }
 
     // impel right click warning \\
     private val impelTitle = "Impel right click"
-    private val impelWarn = Segmented(listOf("Off", "On"), if (bosses.impelWarn) 1 else 0) { bosses.impelWarn = it == 1 }
-        .apply { w = 100 }
+    private val impelWarn = Segmented.toggle(bosses.impelWarn) { bosses.impelWarn = it }
+
+    // steak indicator \\
+    private val stakeTitle = "Steak indicator"
+    private val stakeOn = Segmented.toggle(bosses.stakeAlert) { bosses.stakeAlert = it }
+
+    // phase skip helper \\
+    private val skipTitle = "Phase skip helper"
+    private val skipOn = Segmented.toggle(skip.on) { skip.on = it }
+    private val crossTitle = "Crosshair color"
+    private val cross = Segmented.toggle(skip.crosshair) { skip.crosshair = it }
+    private val lineTitle = "Line to the boss"
+    private val line = Segmented.toggle(skip.line) { skip.line = it }
+    private val hideTitle = "Hide clotgoyles"
+    private val hide = Segmented.toggle(skip.hideClots) { skip.hideClots = it }
+    private val opacity = Stepper(skip.clotOpacity, 0, 100, 10, "%") { skip.clotOpacity = it }
+    private val aims = PhaseSkip.AIMS.map { (key, def) -> key to skipColor(key, def) }
+    private val lineColor = skipColor("line", Theme.HUD_ACCENT_RGB)
+    private var skipExp = if (skip.on) 1f else 0f
+    private var aimT = if (skip.crosshair) 1f else 0f
+    private var hideT = if (skip.hideClots) 1f else 0f
+
+    private fun skipColor(key: String, def: Int) = ColorPicker(skip.colors[key], def) { c ->
+        if (c == null) skip.colors.remove(key) else skip.colors[key] = c
+    }
 
     // aggro alert \\
     private val aggroTitle = "Aggro alert"
-    private val aggroOn = Segmented(listOf("Off", "On"), if (bosses.aggroAlert) 1 else 0) { bosses.aggroAlert = it == 1 }
-        .apply { w = 100 }
+    private val aggroOn = Segmented.toggle(bosses.aggroAlert) { bosses.aggroAlert = it }
     private val warnTitle = "Aggroed"
-    private val aggroWarn = Segmented(listOf("Off", "On"), if (bosses.aggroWarn) 1 else 0) { bosses.aggroWarn = it == 1 }
-        .apply { w = 100 }
+    private val aggroWarn = Segmented.toggle(bosses.aggroWarn) { bosses.aggroWarn = it }
     private val lootTitle = "Lootshare"
-    private val aggroLoot = Segmented(listOf("Off", "On"), if (bosses.aggroLoot) 1 else 0) { bosses.aggroLoot = it == 1 }
-        .apply { w = 100 }
+    private val aggroLoot = Segmented.toggle(bosses.aggroLoot) { bosses.aggroLoot = it }
     private var aggroExp = if (bosses.aggroAlert) 1f else 0f
     private val adoptTitle = "Adopt aggroed boss"
-    private val adoptOn = Segmented(listOf("Off", "On"), if (bosses.aggroAdopt) 1 else 0) { bosses.aggroAdopt = it == 1 }
-        .apply { w = 100 }
+    private val adoptOn = Segmented.toggle(bosses.aggroAdopt) { bosses.aggroAdopt = it }
 
     // chat broadcasts \\
     private val castTitle = "Chat broadcasts"
-    private val castOn = Segmented(listOf("Off", "On"), if (bc.on) 1 else 0) { bc.on = it == 1 }.apply { w = 100 }
+    private val castOn = Segmented.toggle(bc.on) { bc.on = it }
     private var castExp = if (bc.on) 1f else 0f
 
     private class Cast(val title: String, val keys: String, val ctrl: Segmented, val field: TextField,
                        val def: String, val save: (String) -> Unit)
 
     private val casts = listOf(
-        cast("Spawn", "{boss} {coords}", bc.spawn, { bc.spawn = it }, bc.spawnMsg, "{coords} - {boss} spawned") { bc.spawnMsg = it },
-        cast("Mania", "{n}", bc.mania, { bc.mania = it }, bc.maniaMsg, "Mania {n}") { bc.maniaMsg = it },
-        cast("Phase fail", "", bc.phase, { bc.phase = it }, bc.phaseMsg, "Phase skip failed") { bc.phaseMsg = it },
-        cast("Lootshare", "{owner}", bc.loot, { bc.loot = it }, bc.lootMsg, "Lootshare on {owner}'s boss secured") { bc.lootMsg = it },
+        cast("Spawn", "{boss} {coords}", bc.spawn, { bc.spawn = it }, bc.spawnMsg, Conf.SPAWN_MSG) { bc.spawnMsg = it },
+        cast("Mania", "{n}", bc.mania, { bc.mania = it }, bc.maniaMsg, Conf.MANIA_MSG) { bc.maniaMsg = it },
+        cast("Phase fail", "", bc.phase, { bc.phase = it }, bc.phaseMsg, Conf.PHASE_MSG) { bc.phaseMsg = it },
+        cast("Lootshare", "{owner}", bc.loot, { bc.loot = it }, bc.lootMsg, Conf.LOOT_MSG) { bc.lootMsg = it },
     )
 
     private fun cast(title: String, keys: String, now: Conf.Channel, set: (Conf.Channel) -> Unit,
@@ -110,8 +129,9 @@ class VampirePage : Page {
 
     // page \\
     override fun options() =
-        listOf(hudTitle, maniaTitle, "Ichor early warning", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, aggroTitle, adoptTitle, warnTitle, lootTitle,) +
+        listOf(hudTitle, maniaTitle, "Ichor predictor", "Clotgoyles landing box", "Killer Spring landing box",
+            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, stakeTitle, skipTitle, crossTitle, lineTitle, hideTitle,
+            aggroTitle, adoptTitle, warnTitle, lootTitle) +
                 Bloodfiend.MECHANICS.map { it.label } +
                 listOf(castTitle) + casts.map { "${it.title} broadcast" }
 
@@ -119,8 +139,9 @@ class VampirePage : Page {
                       mouseX: Int, mouseY: Int, dt: Float): Int {
         val y = drawHud(ctx, font, left, right, top, mouseX, mouseY, dt)
         val y2 = drawHelper(ctx, font, left, right, y, mouseX, mouseY, dt)
-        val y3 = drawAggro(ctx, font, left, right, y2, mouseX, mouseY, dt)
-        return drawCasts(ctx, font, left, right, y3, mouseX, mouseY, dt)
+        val y3 = drawSkip(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y4 = drawAggro(ctx, font, left, right, y3, mouseX, mouseY, dt)
+        return drawCasts(ctx, font, left, right, y4, mouseX, mouseY, dt)
     }
 
     private fun drawHud(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -143,9 +164,7 @@ class VampirePage : Page {
         hud.draw(ctx, font, mouseX, mouseY, dt)
 
         if (bottom > mainB) {
-            ctx.enableScissor(left - 6, mainB, right + 6, bottom + 1)
-            val a = (255 * exp).toInt() shl 24
-            ctx.fill(left + 2, mainB + 2, left + 4, mainB + full - ROW + 10, a or Theme.ACCENT_RGB)
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, exp)
             var y = mainB + 10
             y = sub(ctx, font, left, right, y, maniaTitle, maniaWarn, a, mouseX, mouseY, dt)
             for (r in rows) {
@@ -182,7 +201,75 @@ class VampirePage : Page {
         impelWarn.x = r2.ctrlX
         impelWarn.y = r2.ctrlY
         impelWarn.draw(ctx, font, mouseX, mouseY, dt)
-        return r2.bottom + 14
+        val r3 = Rows.option(ctx, font, left, right, r2.bottom + 14, stakeTitle,
+            "outlines the boss and highlights your steak slot when you can use it", stakeOn.w, stakeOn.h)
+        stakeOn.x = r3.ctrlX
+        stakeOn.y = r3.ctrlY
+        stakeOn.draw(ctx, font, mouseX, mouseY, dt)
+        return r3.bottom + 14
+    }
+
+    private fun drawSkip(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                         mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, skipTitle,
+            "helps you hit the boss between manias and shows when stonewrath will happen\n" +
+                    "note: a phase skip is reaching the next mania before stonewrath\n" +
+                    "hidden clotgoyles have no tracer or highlight", skipOn.w, skipOn.h)
+        skipOn.x = row.ctrlX
+        skipOn.y = row.ctrlY
+        val mainB = row.bottom
+        skipExp = Fx.approach(skipExp, if (skip.on) 1f else 0f, dt, 12f)
+        aimT = Fx.approach(aimT, if (skip.crosshair) 1f else 0f, dt, 12f)
+        hideT = Fx.approach(hideT, if (skip.hideClots) 1f else 0f, dt, 12f)
+        val aimH = (ROW * aimT).toInt()
+        val hideH = (ROW * hideT).toInt()
+        val full = 10 + 3 * ROW + aimH + hideH
+        val bottom = mainB + (full * skipExp).toInt()
+
+        if (skipExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * skipExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, skipTitle, row)
+        skipOn.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full - hideH, skipExp)
+            var y = sub(ctx, font, left, right, mainB + 10, crossTitle, cross, a, mouseX, mouseY, dt)
+            if (aimH > 0) {
+                val ay = y - ROW + aimH
+                ctx.enableScissor(left - 6, y - 4, right + 6, y + aimH)
+                ctx.fill(left + 14, ay - 4, left + 16, ay + 10, a or Theme.ACCENT_RGB)
+                ctx.fill(left + 16, ay + 8, left + 24, ay + 10, a or Theme.ACCENT_RGB)
+                ctx.text(font, "colors", left + 28, ay + 5, a or Theme.HINT_RGB, Theme.SHADOW)
+                var x = right
+                for ((label, color) in aims.asReversed()) {
+                    color.x = x - color.w
+                    color.y = ay
+                    color.draw(ctx, mouseX, mouseY, dt)
+                    x = color.x - 2 - font.width(label)
+                    ctx.text(font, label, x, ay + 5, a or Theme.HINT_RGB, Theme.SHADOW)
+                    x -= 8
+                }
+                ctx.disableScissor()
+            }
+            y += aimH
+            lineColor.x = right - line.w - 4 - lineColor.w
+            lineColor.y = y
+            lineColor.draw(ctx, mouseX, mouseY, dt)
+            y = sub(ctx, font, left, right, y, lineTitle, line, a, mouseX, mouseY, dt)
+            y = sub(ctx, font, left, right, y, hideTitle, hide, a, mouseX, mouseY, dt)
+            if (hideH > 0) {
+                val oy = y - ROW + hideH
+                ctx.enableScissor(left - 6, y - 4, right + 6, y + hideH)
+                ctx.fill(left + 14, oy - 4, left + 16, oy + 10, a or Theme.ACCENT_RGB)
+                ctx.fill(left + 16, oy + 8, left + 24, oy + 10, a or Theme.ACCENT_RGB)
+                ctx.text(font, "opacity", left + 28, oy + 5, a or Theme.HINT_RGB, Theme.SHADOW)
+                opacity.x = right - opacity.w
+                opacity.y = oy
+                opacity.draw(ctx, font, mouseX, mouseY, dt)
+                ctx.disableScissor()
+            }
+            ctx.disableScissor()
+        }
+        return bottom + 14
     }
 
     private fun drawAggro(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -201,9 +288,7 @@ class VampirePage : Page {
         aggroOn.draw(ctx, font, mouseX, mouseY, dt)
 
         if (bottom > mainB) {
-            ctx.enableScissor(left - 6, mainB, right + 6, bottom + 1)
-            val a = (255 * aggroExp).toInt() shl 24
-            ctx.fill(left + 2, mainB + 2, left + 4, mainB + full - ROW + 10, a or Theme.ACCENT_RGB)
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, aggroExp)
             val y = sub(ctx, font, left, right, mainB + 10, warnTitle, aggroWarn, a, mouseX, mouseY, dt)
             sub(ctx, font, left, right, y, lootTitle, aggroLoot, a, mouseX, mouseY, dt)
             ctx.disableScissor()
@@ -233,9 +318,7 @@ class VampirePage : Page {
         castOn.draw(ctx, font, mouseX, mouseY, dt)
 
         if (bottom > mainB) {
-            ctx.enableScissor(left - 6, mainB, right + 6, bottom + 1)
-            val a = (255 * castExp).toInt() shl 24
-            ctx.fill(left + 2, mainB + 2, left + 4, mainB + full - ROW + 10, a or Theme.ACCENT_RGB)
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, castExp)
             var y = mainB + 10
             for (c in casts) {
                 val py = y
@@ -267,11 +350,13 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || aggroOn.click(mx, my) ||
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || stakeOn.click(mx, my) || skipOn.click(mx, my) ||
+                (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) || hide.click(mx, my) || (hideT > 0.9f && opacity.click(mx, my)) ||
+                        lineColor.click(mx, my) || (aimT > 0.9f && aims.any { it.second.click(mx, my) }))) || aggroOn.click(mx, my) ||
                 (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) ||
                 adoptOn.click(mx, my) || castOn.click(mx, my) ||
                 (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) ||
-                (exp > 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))
+                (exp> 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))
                         || (open("CLOTGOYLES") && clotBox.click(mx, my)) || (open("KILLER SPRING") && springBox.click(mx, my))
                         || tracer.any { (k, s) -> open(k) && s.click(mx, my) }
                         || rows.any { it.color.click(mx, my) || it.toggle.click(mx, my) }))
