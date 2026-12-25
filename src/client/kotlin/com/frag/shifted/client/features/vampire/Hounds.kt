@@ -50,7 +50,7 @@ object Hounds {
     fun puff(x: Double, y: Double, z: Double) {
         val now = System.currentTimeMillis()
         trails.removeIf { now - it.last > GAP_MS }
-        val t = trails.filter { it.d3(x, y, z) < STEP * STEP }.minByOrNull { it.d3(x, y, z) }
+        val t = trails.nearestTrail(x, y, z, STEP)
         if (t != null) {
             t.add(x, y, z, FRAC, RISE)
             t.last = now
@@ -84,7 +84,6 @@ object Hounds {
         return mine.mapNotNull { lvl.getEntity(it) }.filter { (it as? LivingEntity)?.isDeadOrDying != true }
     }
 
-    // how many hounds are alive
     fun alive(): Int {
         val lvl = Minecraft.getInstance().level ?: return 0
         mine.removeIf { id ->

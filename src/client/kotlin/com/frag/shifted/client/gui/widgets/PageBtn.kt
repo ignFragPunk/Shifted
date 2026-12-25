@@ -3,11 +3,8 @@ package com.frag.shifted.client.gui.widgets
 import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Glow
 import com.frag.shifted.client.gui.Theme
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 
 class PageBtn(private val label: String, private val primary: Boolean = false, private val onClick: () -> Unit) {
     var x = 0
@@ -33,7 +30,7 @@ class PageBtn(private val label: String, private val primary: Boolean = false, p
 
     fun click(mx: Double, my: Double): Boolean {
         if (mx < x || mx >= x + w || my < y || my >= y + h) return false
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
+        Fx.click()
         onClick()
         return true
     }

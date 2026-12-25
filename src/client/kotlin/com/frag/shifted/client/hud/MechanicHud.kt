@@ -38,13 +38,16 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
         get() = spot.y
         set(v) { spot.y = v }
 
-    override fun enabled() = bosses.hud && m.key !in bosses.hidden && Location.onHypixel() && Location.inRift() &&
-            (left() != null || predicted() != null)
+    private val shown get() = bosses.hud && m.key !in bosses.hidden
+
+    override fun enabled() = Location.onHypixel() && Location.inRift() && ((shown && left() != null) || predicted() != null)
 
     private fun left() = BossTracker.mine?.mechanics?.get(m.key)
 
     private fun predicted(): String? {
-        if (m.key != "ICHOR" || bosses.ichorPredict == 0 || BossTracker.mine?.tier != "V") return null
+        // phase skip timer
+        if (m.key == "STONEWRATH") return BossTracker.stonewrathIn()?.takeIf { ConfManager.config.skip.on }?.let { num(it) + "s" }
+        if (m.key != "ICHOR" || !shown || bosses.ichorPredict == 0 || BossTracker.mine?.tier != "V") return null
         val g = BossTracker.nextIchor() ?: return null
         val secs = (g.at - System.currentTimeMillis()) / 1000.0
         if (secs > bosses.ichorPredict) return null
@@ -52,7 +55,7 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
     }
 
     private fun text(): String {
-        if (left() == null) predicted()?.let { return "${m.label} spawning in $it" }
+        if (left() == null) predicted()?.let { return if (m.key == "ICHOR") "${m.label} spawning in $it" else "${m.label} in $it" }
         val secs = left() ?: if (m.key == "CLOTGOYLES") 3.0 else PREVIEW
         if (m.key == "CLOTGOYLES") return "${m.label}: ${secs.toInt()}"
         if (m.key == "ICHOR") {
@@ -66,10 +69,10 @@ class MechanicHud(private val m: Bloodfiend.Mechanic) : ShiftedHud {
     }
 
     // the prediction
-    private fun suffix(): String? = if (left() == null) null else predicted()?.let { " · next in $it" }
+    private fun suffix(): String? = if (left() == null || m.key != "ICHOR") null else predicted()?.let { " · next in $it" }
 
     private fun color(): Int {
-        if (left() == null && predicted() != null) return Theme.HUD_HINT
+        if (left() == null && m.key == "ICHOR" && predicted() != null) return Theme.HUD_HINT
         val secs = left() ?: PREVIEW
         return when {
             m.key == "MANIA" && ManiaWarning.active() -> if (secs <= 1.0 && blink()) 0xFFFFFFFF.toInt() else Theme.READY

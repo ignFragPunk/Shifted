@@ -21,13 +21,13 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
     private val withBtn = PageBtn("With renames") { ImportFlow.finish(cfg, true) }.apply { w = BTN_W }
     private val withoutBtn = PageBtn("Without") { ImportFlow.finish(cfg, false) }.apply { w = BTN_W }
     private val cancelBtn = PageBtn("Cancel") { onClose() }.apply { w = BTN_W }
-    private var last = System.nanoTime()
+    private val timer = Fx.FrameTimer()
 
     override fun isPauseScreen() = false
 
     override fun extractRenderState(ctx: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.extractRenderState(ctx, mouseX, mouseY, delta)
-        val dt = frameDt()
+        val dt = timer.tick()
 
         val renames = cfg.items.renames.entries.toList()
         val shown = renames.take(MAX_LINES)
@@ -72,13 +72,6 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
             b.y = y
             b.draw(ctx, font, mouseX, mouseY, dt)
         }
-    }
-
-    private fun frameDt(): Float {
-        val now = System.nanoTime()
-        val dt = ((now - last) / 1e9f).coerceAtMost(0.1f)
-        last = now
-        return dt
     }
 
     // input \\

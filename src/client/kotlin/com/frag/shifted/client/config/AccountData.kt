@@ -7,6 +7,15 @@ class AccountData {
     var lastOnline = 0L
     var ping = ArrayList<Long>() // click to number delay, kept between restarts
     var rtt = ArrayList<Long>()
+    var mf = mutableMapOf<String, Double>()
+    var dry = mutableMapOf<String, DryStreak>()
+    var dyeYear = 0L // last year you opened vincent's dyes menu
+    var sangria = 1 // its boost that year
+}
+
+class DryStreak {
+    var kills = 0
+    var dry = 0.0 // 1 = the average wait
 }
 
 class SlayerSession {

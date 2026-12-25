@@ -29,6 +29,7 @@ object ConfManager {
     private val EXPORTS: Path = FabricLoader.getInstance().configDir.resolve("shifted/exports")
     private val STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss")
     private const val MAX_IMPORT_BYTES = 256 * 1024L
+    private const val UNDO_MS = 10 * 60_000L
     private const val MAX_RENAMES = 200
     private const val MAX_RENAME_LEN = 48
     const val MIN_RENAME = 3
@@ -126,7 +127,7 @@ object ConfManager {
         return true
     }
 
-    fun canUndo() = Files.exists(BACKUP)
+    fun canUndo() = System.currentTimeMillis() - BACKUP.toFile().lastModified() < UNDO_MS
 
     fun undo(): Boolean = try {
         config = parse(Files.readString(BACKUP), shifted = false)

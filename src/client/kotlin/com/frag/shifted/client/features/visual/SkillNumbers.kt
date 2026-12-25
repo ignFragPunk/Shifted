@@ -1,10 +1,9 @@
 package com.frag.shifted.client.features.visual
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Sidebar
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.Style
-import java.util.Optional
 
 object SkillNumbers {
 
@@ -21,11 +20,7 @@ object SkillNumbers {
     fun convert(msg: Component): Component {
         if (!ConfManager.config.visual.skillNums) return msg
         if (!OWN.containsMatchIn(msg.string.replace(Sidebar.COLOR, ""))) return msg
-        val pieces = mutableListOf<Pair<Style, String>>()
-        msg.visit<Unit>({ style, s ->
-            if (s.isNotEmpty()) pieces.add(style to s)
-            Optional.empty()
-        }, Style.EMPTY)
+        val pieces = Chat.pieces(msg)
         val flat = pieces.joinToString("") { it.second }
         val at = flat.indexOf(KEY)
         if (at < 0) return msg
@@ -45,7 +40,6 @@ object SkillNumbers {
 
     private fun numbers(s: String) = ROMAN.replace(s) { m -> parse(m.value)?.toString() ?: m.value }
 
-    // a roman numeral's value
     private fun parse(r: String): Int? {
         var total = 0
         for (i in r.indices) {

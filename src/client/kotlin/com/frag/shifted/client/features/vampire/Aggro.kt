@@ -4,6 +4,7 @@ import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.hud.Toasts
+import com.frag.shifted.client.utils.Chat
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
@@ -22,8 +23,8 @@ import kotlin.math.atan2
 object Aggro {
 
     // text \\
-    private val DIED = Regex("""^☠ You """) // after dying the boss needs a new hit to target you and secure the lootshare
-    private val HURT = Regex("""^Took .+ from Impel!""")
+    private val DIED = Regex("""^☠ You """) // boss needs a new hit after you die
+    private val MECHANIC = Regex("""^Took .+ from (Impel|Twinclaws|Stonewrath|Mania)!""")
     private val IMPEL = Regex("""^Impel: """) // you get that if you joined the fight
 
     // constants \\
@@ -38,24 +39,24 @@ object Aggro {
     private const val SWITCH_MS = 3_000L
     private const val LINGER_MS = 3_000L
     private const val LEAVE_MS = 5_000L
+    private const val MANIA_MS = 1_000L
 
     // state \\
     private val facing = HashMap<Int, Int>()
     private val hit = HashSet<Int>()
     private val forgot = HashMap<Int, Int>()
-    private val joined = HashSet<Int>() // for boss mechanics if they hit you
+    private val joined = HashSet<Int>() // fights you're in
     private val lastOn = HashMap<Int, Long>()
     private val heldAt = HashMap<Int, Long>()
     private var farSince = 0L
+    private var maniaAt = 0L
     private var level: ClientLevel? = null
 
     var adopted = -1
         private set
 
     fun register() {
-        ClientReceiveMessageEvents.GAME.register { message, overlay ->
-            if (!overlay && Location.onHypixel()) chat(message.string.replace(Sidebar.COLOR, "").trim())
-        }
+        Chat.onMessage { chat(it.trim()) }
         ClientReceiveMessageEvents.SUBTITLE.register { text ->
             if (Location.onHypixel() && IMPEL.containsMatchIn(text.string.replace(Sidebar.COLOR, ""))) join()
         }
@@ -69,6 +70,7 @@ object Aggro {
     private fun chat(text: String) {
         if (DIED.containsMatchIn(text)) {
             for (id in hit) forgot[id] = Assist.hits(id)
+            Assist.died()
             hit.clear()
             facing.clear()
             joined.clear()
@@ -76,8 +78,16 @@ object Aggro {
             heldAt.clear()
             adopted = -1
         }
-        if (HURT.containsMatchIn(text)) join()
+        val hurt = MECHANIC.find(text) ?: return
+        if (hurt.groupValues[1] == "Mania") maniaAt = System.currentTimeMillis() else join()
     }
+
+    // mania gives nausea
+    fun nausea(id: Int) {
+        if (id == Minecraft.getInstance().player?.id) maniaAt = System.currentTimeMillis()
+    }
+
+    fun needsHit(id: Int) = id in forgot
 
     private fun attack(target: Entity, weapon: String) {
         if (!Location.inRift()) return
@@ -105,12 +115,14 @@ object Aggro {
         }
         val now = System.currentTimeMillis()
         Assist.tick()
+        // the only boss you hit that's in mania
+        val mania = BossTracker.bosses.filter { it.id in hit && "MANIA" in it.mechanics }.singleOrNull()
+            ?.takeIf { BossTracker.own == null && now - maniaAt < MANIA_MS }
         for (b in BossTracker.bosses) {
             if (b.owner == me.name.string) continue
             val body = lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) }
             val dist = body?.distanceTo(me)
-            val share = if (cfg.aggroLoot) Assist.parts(b, dist ?: 0f) else emptyList()
-            val bar = if (cfg.aggroLoot) Assist.progress(b) else null
+            val (share, bar) = if (cfg.aggroLoot) Assist.share(b, dist ?: 0f) else Assist.noShare
             val at = forgot[b.id]
             if (at != null && Assist.hits(b.id) > at) forgot.remove(b.id)
             if (b.id in forgot) {
@@ -125,7 +137,7 @@ object Aggro {
                 continue
             }
             if (b.id !in hit) continue
-            if (b.id !in joined && Assist.aggroed(b)) join(b.id, dist ?: Float.MAX_VALUE, now)
+            if (b.id !in joined && (b.id == mania?.id || Assist.aggroed(b))) join(b.id, dist ?: Float.MAX_VALUE)
             val on = body != null && !body.isDeadOrDying && "MANIA" !in b.mechanics && aimed(body, me)
             if (on) lastOn[b.id] = now
             val n = if (on) (facing[b.id] ?: 0) + 1 else 0
@@ -158,7 +170,7 @@ object Aggro {
         if (line.isNotEmpty()) Toasts.hold("aggro${b.id}", "${b.owner}'s boss", line, bar, edge)
     }
 
-    // a mechanic hit you, so that means you have entered the boss fight
+    // a mechanic hit you, so you're in the fight
     private fun join() {
         val mc = Minecraft.getInstance()
         val lvl = mc.level ?: return
@@ -170,11 +182,11 @@ object Aggro {
         join(b.id, dist)
     }
 
-    private fun join(id: Int, dist: Float, now: Long = System.currentTimeMillis()) {
+    private fun join(id: Int, dist: Float) {
         joined += id
         if (ConfManager.config.bosses.aggroAdopt && adopted == -1 && dist <= LEAVE) {
             adopted = id
-            lastOn[id] = now
+            lastOn[id] = System.currentTimeMillis()
             farSince = 0L
         }
     }

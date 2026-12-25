@@ -4,7 +4,6 @@ import net.minecraft.util.StringUtil
 
 // fields get saved in this order
 class Conf {
-
     companion object {
         const val CURRENT_VERSION = 1
 
@@ -14,10 +13,12 @@ class Conf {
         private const val UBIK_Y = 0.30f
         private const val SLAYERS_X = 0.02f
         private const val SLAYERS_Y = 0.40f
-        private const val SPAWN_MSG = "{coords} - {boss} spawned"
-        private const val MANIA_MSG = "Mania {n}"
-        private const val PHASE_MSG = "Phase skip failed"
-        private const val LOOT_MSG = "Lootshare on {owner}'s boss secured"
+        private const val ODDS_X = 0.02f
+        private const val ODDS_Y = 0.50f
+        internal const val SPAWN_MSG = "{coords} - {boss} spawned"
+        internal const val MANIA_MSG = "Mania {n}"
+        internal const val PHASE_MSG = "Phase skip failed"
+        internal const val LOOT_MSG = "Lootshare on {owner}'s boss secured"
     }
 
     // choices \\
@@ -34,6 +35,7 @@ class Conf {
     var items = Items()
     var loot = Loot()
     var bosses = Bosses()
+    var skip = PhaseSkip()
     var broadcast = Broadcasts()
     var crux = Crux()
 
@@ -50,12 +52,12 @@ class Conf {
         var hudScale = 1f
         var hudX = UBIK_X
         var hudY = UBIK_Y
-        var mode = UbikMode.OFF
+        var mode = UbikMode.REPEAT
         var repeatMin = 30
     }
 
     class Visual {
-        var noNausea = false
+        var noNausea = true
         var skillNums = false
     }
 
@@ -79,6 +81,11 @@ class Conf {
 
     class Loot {
         var dropChance = true
+        var odds = false
+        var oddsScale = 1f
+        var oddsX = ODDS_X
+        var oddsY = ODDS_Y
+        var picks = mutableSetOf<String>() // item ids
     }
 
     class Spot(var x: Float = 0.5f, var y: Float = 0.5f, var scale: Float = 1f)
@@ -92,21 +99,31 @@ class Conf {
         var ichorPredict = 0 // 0 = off, else how many seconds ahead (5 or 10)
         var clotBox = false
         var springBox = false // box where spring towers will land
-        var tracers = mutableSetOf<String>()
-        var maniaHelper = false // highlight mania safe blocks
-        var impelWarn = false // warn to right click when an entity blocks a click impel
-        var aggroAlert = false
-        var aggroAdopt = false
+        var tracers = mutableSetOf("ICHOR", "KILLER SPRING", "CLOTGOYLES")
+        var maniaHelper = true // highlight mania safe blocks
+        var impelWarn = true // warn to right click when an entity blocks a click impel
+        var stakeAlert = true
+        var aggroAlert = true
+        var aggroAdopt = true
         var aggroWarn = true
         var aggroLoot = true
     }
 
+    class PhaseSkip {
+        var on = false
+        var crosshair = true
+        var hideClots = true
+        var clotOpacity = 0 // percent, 0 = fully hidden
+        var line = false
+        var colors = mutableMapOf<String, Int>()
+    }
+
     class Broadcasts {
         var on = false
-        var spawn = Channel.OFF
-        var mania = Channel.OFF
-        var phase = Channel.OFF
-        var loot = Channel.OFF
+        var spawn = Channel.PARTY
+        var mania = Channel.PARTY
+        var phase = Channel.PARTY
+        var loot = Channel.PARTY
         var spawnMsg = SPAWN_MSG
         var maniaMsg = MANIA_MSG
         var phaseMsg = PHASE_MSG
@@ -114,7 +131,7 @@ class Conf {
     }
 
     class Crux {
-        var on = false
+        var on = true
         var scribe = true
         var scribeT = true
         var frozille = true
@@ -132,6 +149,10 @@ class Conf {
         slayers.hudY = pos(slayers.hudY, SLAYERS_Y)
         slayers.hudScale = size(slayers.hudScale)
         slayers.lockMode = LockMode.entries.firstOrNull { it == slayers.lockMode } ?: LockMode.OFF
+
+        loot.oddsX = pos(loot.oddsX, ODDS_X)
+        loot.oddsY = pos(loot.oddsY, ODDS_Y)
+        loot.oddsScale = size(loot.oddsScale)
 
         broadcast.spawn = Channel.entries.firstOrNull { it == broadcast.spawn } ?: Channel.OFF
         broadcast.mania = Channel.entries.firstOrNull { it == broadcast.mania } ?: Channel.OFF
@@ -153,6 +174,8 @@ class Conf {
             s.y = pos(s.y, 0.5f)
         }
         bosses.colors.replaceAll { _, c -> c and 0xFFFFFF }
+        skip.clotOpacity = skip.clotOpacity.coerceIn(0, 100)
+        skip.colors.replaceAll { _, c -> c and 0xFFFFFF }
 
         general.accent = general.accent?.let { it and 0xFFFFFF }
         general.background = general.background?.let { it and 0xFFFFFF }

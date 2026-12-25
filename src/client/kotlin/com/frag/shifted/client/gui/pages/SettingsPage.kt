@@ -13,10 +13,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 
-// theme, hud positions, export/import, undo import
 class SettingsPage(private val screen: Screen) : Page {
 
     private companion object {
@@ -44,9 +41,9 @@ class SettingsPage(private val screen: Screen) : Page {
     private val editHud = PageBtn("Edit Hud positions") { Minecraft.getInstance().gui.setScreen(HudEditScreen(screen)) }
 
     private val updateTitle = "Update checker"
-    private val update = Segmented(listOf("Off", "On"), if (ConfManager.config.general.updateCheck) 1 else 0) {
-        ConfManager.config.general.updateCheck = it == 1
-    }.apply { w = 100 }
+    private val update = Segmented.toggle(ConfManager.config.general.updateCheck) {
+        ConfManager.config.general.updateCheck = it
+    }
 
     private val shareTitle = "Share settings"
     private val exportBtn = PageBtn("Export") { ImportFlow.export() }.apply { w = 70 }
@@ -127,7 +124,7 @@ class SettingsPage(private val screen: Screen) : Page {
         if (mx < dotX || i !in presets.indices || mx >= dotX + i * (DOT + 4) + DOT) return false
         accent(presets[i])
         accentPicker.rgb = presets[i]
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
+        Fx.click()
         return true
     }
 

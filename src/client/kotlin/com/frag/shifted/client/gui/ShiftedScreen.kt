@@ -18,10 +18,8 @@ import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.renderer.RenderPipelines
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.sounds.SoundEvents
 import java.nio.file.Path
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -42,14 +40,13 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         fun icon(name: String): Identifier = Shifted.id("textures/gui/icons/$name.png")
     }
 
-    // tabs
     private data class Tab(val name: String, val icon: Identifier, val desc: String, val page: Page, val mono: Boolean = false)
 
     private val tabs = listOf(
         Tab("Vampire", icon("vampire"), "mania, tracers, mechanics Hud and broadcasters", VampirePage()),
         Tab("Slayers", icon("slayers"), "boss mechanics and bosses per hour", SlayersPage(), mono = true),
         Tab("Rift", icon("rift"), "ubik reminder and crux helper", RiftPage()),
-        Tab("Loot", icon("loot"), "magic find chance displayer", LootPage()),
+        Tab("Loot", icon("loot"), "chat drop chances and dry streak", LootPage()),
         Tab("Visual", icon("visual"), "item renamer and nausea remover", VisualPage()),
         Tab("Settings", icon("settings"), "import/export config", SettingsPage(this), mono = true),
     )
@@ -77,7 +74,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
     private var pillY = 0
     private var pillW = 0
 
-    private var lastNanos = System.nanoTime()
+    private val timer = Fx.FrameTimer()
     private val openedAt = System.nanoTime()
     private val version = FabricLoader.getInstance().getModContainer("shifted")
         .map { it.metadata.version.friendlyString }.orElse("?")
@@ -124,7 +121,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         val y2 = height - PAD
 
         drawFrame(ctx, x, y, x2, y2)
-        val dt = frameDt()
+        val dt = timer.tick()
         val sw = slide(x, y, y2, mouseX, mouseY, dt)
         val cx = x + (if (wide()) EXPANDED else COLLAPSED).toInt() + 24
 
@@ -137,14 +134,6 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
         super.extractRenderState(ctx, mouseX, mouseY, delta)
         ColorPicker.open?.drawPopup(ctx, font, width, height)
-    }
-
-    // seconds since the last frame
-    private fun frameDt(): Float {
-        val now = System.nanoTime()
-        val dt = ((now - lastNanos) / 1_000_000_000.0).toFloat().coerceAtMost(0.1f)
-        lastNanos = now
-        return dt
     }
 
     private fun drawFrame(ctx: GuiGraphicsExtractor, x: Int, y: Int, x2: Int, y2: Int) {
@@ -191,8 +180,8 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
             ctx.fill(bx, by, bx + bw, by + 18, Theme.FIELD)
             Fx.glass(ctx, bx, by, bx + bw, by + 18, (40 * searchT).toInt(), Theme.INK_RGB)
             Fx.outline(ctx, bx, by, bx + bw, by + 18, Theme.OUTLINE)
-            Fx.outline(ctx, bx, by, bx + bw, by + 18, ((0x90 * searchT).toInt() shl 24) or Theme.ACCENT_RGB) // focused
-            if (traceT > 0f) Fx.trace(ctx, bx, by, bx + bw, by + 18, Theme.ACCENT_RGB, traceT, startMs = traceStart) // hovered
+            Fx.outline(ctx, bx, by, bx + bw, by + 18, ((0x90 * searchT).toInt() shl 24) or Theme.ACCENT_RGB)
+            if (traceT > 0f) Fx.trace(ctx, bx, by, bx + bw, by + 18, Theme.ACCENT_RGB, traceT, startMs = traceStart)
             search.setTextColor(Theme.TEXT)
             search.setTextShadow(Theme.SHADOW)
             if (search.value.isEmpty() && !search.isFocused) ctx.text(font, "Search settings...", search.x, search.y, Theme.HINT, Theme.SHADOW)
@@ -305,7 +294,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
         for (i in tabs.indices) {
             if (rowHit(click.x(), click.y(), i)) {
-                if (i != tab) playClick()
+                if (i != tab) Fx.click()
                 select(i)
                 if (query.isNotEmpty()) search.value = ""
                 return true
@@ -320,7 +309,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
                 select(list[i].first)
                 search.value = ""
                 focused = null
-                playClick()
+                Fx.click()
                 return true
             }
         }
@@ -379,8 +368,6 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
         contentScroll.target = 0f
         contentScroll.offset = 0f
     }
-
-    private fun playClick() = minecraft.soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
 
     private fun fit(text: String, max: Int): String {
         if (max <= 0) return ""

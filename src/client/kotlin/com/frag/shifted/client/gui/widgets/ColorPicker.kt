@@ -3,11 +3,9 @@ package com.frag.shifted.client.gui.widgets
 import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Oklab
 import com.frag.shifted.client.gui.Theme
-import net.minecraft.client.Minecraft
+import com.frag.shifted.client.utils.Chat
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 import java.awt.Color
 
 // color swatch, click it for the color popup
@@ -21,10 +19,6 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
         private const val SQ_Y = 32
         private const val SQ_H = 60
         private const val HUE_Y = 96
-        private val MC = intArrayOf(
-            0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
-            0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF,
-        )
 
         var open: ColorPicker? = null
             private set
@@ -65,7 +59,7 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
         if (mx < x || mx >= x + w || my < y || my >= y + h) return false
         hsb()
         open = this
-        sound()
+        Fx.click()
         return true
     }
 
@@ -82,11 +76,11 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
 
     // the 16 chat colors
     private fun drawSwatches(ctx: GuiGraphicsExtractor) {
-        for (i in MC.indices) {
+        for (i in Chat.COLORS.indices) {
             val sx = px + 7 + i % 8 * 17
             val sy = py + 6 + i / 8 * 11
-            ctx.fill(sx, sy, sx + 16, sy + 10, Theme.OPAQUE or MC[i])
-            if (MC[i] == (rgb ?: default)) Fx.outline(ctx, sx - 1, sy - 1, sx + 17, sy + 11, Theme.TEXT)
+            ctx.fill(sx, sy, sx + 16, sy + 10, Theme.OPAQUE or Chat.COLORS[i])
+            if (Chat.COLORS[i] == (rgb ?: default)) Fx.outline(ctx, sx - 1, sy - 1, sx + 17, sy + 11, Theme.TEXT)
         }
     }
 
@@ -123,7 +117,7 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
             return
         }
         when {
-            ly in 6 until 27 && lx in 7 until 7 + 8 * 17 -> set(MC[(ly - 6) / 11 * 8 + (lx - 7) / 17])
+            ly in 6 until 27 && lx in 7 until 7 + 8 * 17 -> set(Chat.COLORS[(ly - 6) / 11 * 8 + (lx - 7) / 17])
             ly in SQ_Y until SQ_Y + SQ_H -> { dragging = 1; popupDrag(mx, my) }
             ly in HUE_Y until HUE_Y + 8 -> { dragging = 2; popupDrag(mx, my) }
             ly >= PH - 15 && lx >= PW - 40 -> reset()
@@ -153,14 +147,14 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
         rgb = c
         hsb()
         onChange(c)
-        sound()
+        Fx.click()
     }
 
     private fun reset() {
         rgb = null
         hsb()
         onChange(null)
-        sound()
+        Fx.click()
     }
 
     private fun hsb() {
@@ -169,7 +163,4 @@ class ColorPicker(var rgb: Int?, private val default: Int?, private val onChange
         sat = hsb[1]
         bri = hsb[2]
     }
-
-    private fun sound() =
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.6f))
 }
