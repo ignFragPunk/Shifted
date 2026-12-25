@@ -29,7 +29,7 @@ object StakeAlert {
     private var slot = -1
     private var last = 0 // slot of the lines
     private var fade = 0f
-    private var checked = -1 // boss id
+    private var warned = -1 // boss id
     private val timer = Fx.FrameTimer()
 
     fun register() {
@@ -43,8 +43,10 @@ object StakeAlert {
         if (!ConfManager.config.bosses.stakeAlert || !Location.inRift()) return
         val ids = List(9) { id(me.inventory.getItem(it)) }
         val stake = ids.indices.filter { ids[it].endsWith("STEAK_STAKE") }.maxByOrNull { ids[it].length }
-        if (stake == null && b.id != checked) Toasts.show("Steak indicator", "No steak in your hotbar")
-        checked = b.id
+        if (stake == null && b.id != warned && mc.gui.screen() == null) {
+            warned = b.id
+            Toasts.show("Steak indicator", "No steak in your hotbar")
+        }
         boss = find(mc, b)
         if (boss == null || stake == null) return
         slot = stake
