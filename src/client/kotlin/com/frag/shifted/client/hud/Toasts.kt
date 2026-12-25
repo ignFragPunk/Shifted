@@ -30,14 +30,15 @@ object Toasts {
         var leaving = false
         var bar: Float? = null // hold toasts only, 0..1
         var edge = Theme.HUD_ACCENT
+        var shine: Int? = null // color of the light
     }
 
     private val list = ArrayList<Toast>()
     private var last = System.currentTimeMillis()
 
-    fun show(title: String, text: String, ms: Long = 5000L, extra: SoundEvent? = null) {
+    fun show(title: String, text: String, ms: Long = 5000L, extra: SoundEvent? = null, shine: Int? = null) {
         if (list.size >= MAX) list.removeAt(0)
-        list += Toast(title, listOf(text to Theme.HUD_TEXT), ms)
+        list += Toast(title, listOf(text to Theme.HUD_TEXT), ms).also { it.shine = shine }
         play(SoundEvents.UI_TOAST_IN)
         extra?.let { play(it) }
     }
@@ -80,6 +81,7 @@ object Toasts {
         ctx.fill(x, y, x + w, y + H, Theme.hudBg(0xE0))
         Fx.glass(ctx, x, y, x + w, y + H, 18)
         ctx.fill(x, y, x + STRIP, y + H, t.edge)
+        t.shine?.let { Fx.shine(ctx, x + STRIP, y, x + w, y + H, it, age - SLIDE) }
         ctx.text(font, t.title, inner, y + 6, Theme.HUD_ACCENT)
         var tx = inner
         for ((s, c) in t.parts) {
@@ -94,7 +96,7 @@ object Toasts {
             return
         }
         val left = 1f - (age - SLIDE).coerceIn(0L, t.ms) / t.ms.toFloat()
-        ctx.fill(inner, y + H - 8, inner + (barW * left).toInt(), y + H - 6, Theme.HUD_ACCENT)
+        ctx.fill(inner, y + H - 8, inner + (barW * left).toInt(), y + H - 6, t.edge)
     }
 
     private fun slide(t: Toast, age: Long): Float = when {

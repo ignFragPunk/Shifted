@@ -17,7 +17,7 @@ you can open the gui with **`/shifted`**
 - **Phase skip helper:** helps you hit the boss between manias and shows when stonewrath will happen, with an option to hide clotgoyles
 - **Landing boxes:** a 3D box that shows you where clotgoyles and killer spring tower will land
 - **Tracers:** lines to your boss's Ichor, killer spring tower and clotgoyles
-- **Chat broadcasts** *(optional)*: sends your boss spawn, loot share message, each mania and phase fails to **party** chat, with messages that is customizable and these messages are sent automatically when enabled
+- **Chat broadcasts** *(optional)*: sends your boss spawn, loot share message, each mania, phase fails and kill time to **party** chat, with messages that is customizable and these messages are sent automatically when enabled
 - **Aggro alert:** tells you when you aggroed someone's boss (joined a boss fight), and your helpers (mechanics Hud, mania helper, landing boxes, tracers) follow that boss
 - **Loot share helper:** shows what you still need to get loot share from another player's boss
 
@@ -25,6 +25,7 @@ you can open the gui with **`/shifted`**
 
 - **Bosses per hour Hud:** for every slayer type, with a session reset
 - **Boss spawn notification.**
+- **Kill time:** shows how long your boss took and your best time for that tier
 - **Inventory lock:** locks your inventory and ESC keys during boss fight, can be turned for Vampire only or all slayers
 - **Sven T5 highlight:** outlines sven t5 and the chief it hid in, and predicts which one it is flying to
 - **Sven T5 tracer:** draws a line to sven t5 and the chief it hid in

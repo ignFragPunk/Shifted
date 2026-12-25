@@ -13,4 +13,7 @@ object Time {
             else -> "${sec}s"
         }
     }
+
+    // 61.2s
+    fun exact(ms: Long) = "${ms / 100 / 10.0}s"
 }

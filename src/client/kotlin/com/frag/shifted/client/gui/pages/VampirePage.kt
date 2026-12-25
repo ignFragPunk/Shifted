@@ -120,6 +120,7 @@ class VampirePage : Page {
         cast("Mania", "{n}", bc.mania, { bc.mania = it }, bc.maniaMsg, Conf.MANIA_MSG) { bc.maniaMsg = it },
         cast("Phase fail", "", bc.phase, { bc.phase = it }, bc.phaseMsg, Conf.PHASE_MSG) { bc.phaseMsg = it },
         cast("Lootshare", "{owner}", bc.loot, { bc.loot = it }, bc.lootMsg, Conf.LOOT_MSG) { bc.lootMsg = it },
+        cast("Kill time", "{boss} {time}", bc.time, { bc.time = it }, bc.timeMsg, Conf.TIME_MSG) { bc.timeMsg = it },
     )
 
     private fun cast(title: String, keys: String, now: Conf.Channel, set: (Conf.Channel) -> Unit,
@@ -305,7 +306,7 @@ class VampirePage : Page {
     private fun drawCasts(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                           mouseX: Int, mouseY: Int, dt: Float): Int {
         val row = Rows.layout(font, left, right, top, castTitle,
-            "sends your boss's spawn, manias, phase fails and lootshare to party chat", castOn.w, castOn.h)
+            "sends your boss's spawn, manias, phase fails, lootshare and kill time to party chat", castOn.w, castOn.h)
         castOn.x = row.ctrlX
         castOn.y = row.ctrlY
         val mainB = row.bottom

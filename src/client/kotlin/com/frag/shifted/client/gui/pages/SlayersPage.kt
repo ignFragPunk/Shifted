@@ -20,6 +20,9 @@ class SlayersPage : Page {
     private val alertTitle = "Boss spawn notification"
     private val alert = Segmented.toggle(slayers.spawnAlert) { slayers.spawnAlert = it }
 
+    private val timeTitle = "Kill time"
+    private val time = Segmented.toggle(slayers.killTime) { slayers.killTime = it }
+
     private val lockTitle = "Inventory lock"
     private val lock = Segmented(listOf("Off", "Vamp", "All"), slayers.lockMode.ordinal) { i -> slayers.lockMode = Conf.LockMode.entries[i] }
 
@@ -32,7 +35,7 @@ class SlayersPage : Page {
     private val orderTitle = "Click swap order fix"
     private val order = Segmented.toggle(slayers.clickOrder) { slayers.clickOrder = it }
 
-    override fun options() = listOf(hudTitle, resetTitle, alertTitle, lockTitle, svenTitle, svenTracerTitle, orderTitle)
+    override fun options() = listOf(hudTitle, resetTitle, alertTitle, timeTitle, lockTitle, svenTitle, svenTracerTitle, orderTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -54,8 +57,14 @@ class SlayersPage : Page {
         alert.y = r3.ctrlY
         alert.draw(ctx, font, mouseX, mouseY, dt)
 
+        val rt = Rows.option(ctx, font, left, right, r3.bottom + 14, timeTitle,
+            "shows how long your boss took and your best time for that tier", time.w, time.h)
+        time.x = rt.ctrlX
+        time.y = rt.ctrlY
+        time.draw(ctx, font, mouseX, mouseY, dt)
+
         lock.w = minOf(150, right - left)
-        val r4 = Rows.option(ctx, font, left, right, r3.bottom + 14, lockTitle,
+        val r4 = Rows.option(ctx, font, left, right, rt.bottom + 14, lockTitle,
             "locks your inventory and ESC keys during a boss fight", lock.w, lock.h)
         lock.x = r4.ctrlX
         lock.y = r4.ctrlY
@@ -83,5 +92,5 @@ class SlayersPage : Page {
     }
 
     override fun click(mx: Double, my: Double): Boolean =
-        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || lock.click(mx, my) || sven.click(mx, my) || svenTracer.click(mx, my) || order.click(mx, my)
+        hud.click(mx, my) || reset.click(mx, my) || alert.click(mx, my) || time.click(mx, my) || lock.click(mx, my) || sven.click(mx, my) || svenTracer.click(mx, my) || order.click(mx, my)
 }

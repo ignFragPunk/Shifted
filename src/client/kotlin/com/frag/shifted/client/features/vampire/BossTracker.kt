@@ -18,7 +18,7 @@ import kotlin.math.sqrt
 object BossTracker {
 
     private val OWNER = Regex("""^([A-Za-z0-9_]{1,16})'s? SLAYER BOSS$""")
-    private val BAR = Regex("""^(\d{1,2}:\d{2})(?:\s|$)""")
+    private val BAR = Regex("""^(?:\S+ ){0,3}(\d{1,2}:\d{2})(?:\s|$)""") // sven has words before his timer
     private val MECHANIC = Regex("""([A-Z]+(?: [A-Z]+)*) (\d+(?:\.\d+)?)s""")
     private val HEALTH = Regex("""^(?:☠\s*)?(.+?)\s+([\d.,]+[kKmM]?)(?:/([\d.,]+[kKmM]?))?❤""")
     private val ROMAN = Regex("""\s([IVX]+)$""")
@@ -87,6 +87,7 @@ object BossTracker {
     private val spawns = HashMap<Int, Spawn>()
 
     private var bodyId = -1 // boss's body
+    private var lastBody = -1 // own boss, kept when his tag is too far
 
     // spring towers \\
     // where and when each spawned
@@ -196,6 +197,7 @@ object BossTracker {
         ichorBoss = -1
         Hounds.reset()
         bodyId = -1
+        lastBody = -1
     }
 
     // a name arrived [packet] or was read again [fallback]
@@ -287,6 +289,7 @@ object BossTracker {
     private fun body(lvl: ClientLevel, tag: Entity) {
         if (lvl.getEntity(bodyId) != null) return // keep it while it exists, dying is included too
         bodyId = bodyUnder(lvl, tag)?.id ?: -1
+        if (own != null && bodyId != -1) lastBody = bodyId
     }
 
     // body under nametag
@@ -297,9 +300,9 @@ object BossTracker {
             .filter {
                 it is LivingEntity && it !is ArmorStand && it.id !in bodyOf.values &&
                         (if (rift) it is Player && it.gameProfile.name().trim() == "Bloodfiend" else it !is Player) &&
-                        abs(it.x - tag.x) < 1.2 && abs(it.z - tag.z) < 1.2 && tag.y - it.y in 0.5..4.0
+                        abs(it.x - tag.x) < 1.2 && abs(it.z - tag.z) < 1.2 && tag.y - it.y in 0.5..(if (rift) 4.0 else 6.0) // for eman cuz tall
             }
-            .minByOrNull { d2(it, tag.x, tag.z) } as? LivingEntity)
+            .minWithOrNull(compareBy({ it.customName?.string != "Dinnerbone" }, { d2(it, tag.x, tag.z) })) as? LivingEntity) // get only the boss
             ?.also { bodyOf[tag.id] = it.id }
     }
 
@@ -328,6 +331,8 @@ object BossTracker {
         val body = level?.getEntity(bodyId) as? LivingEntity ?: return true
         return !body.isDeadOrDying
     }
+
+    fun isBody(id: Int) = id == lastBody
 
     fun feet(): Vec3? {
         val lvl = level ?: return null
