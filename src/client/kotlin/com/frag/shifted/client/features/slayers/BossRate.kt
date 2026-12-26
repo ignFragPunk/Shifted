@@ -85,7 +85,7 @@ object BossRate {
             questStart = System.currentTimeMillis()
             spawnAt = 0L
         }
-        if (SPAWNED.containsMatchIn(text) && spawnAt == 0L) spawnAt = System.currentTimeMillis()
+        if (SPAWNED.containsMatchIn(text)) spawnAt = System.currentTimeMillis()
         if (CANCELLED.containsMatchIn(text)) {
             questStart = 0L
             spawnAt = 0L
