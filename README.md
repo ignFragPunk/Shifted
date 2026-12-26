@@ -70,4 +70,6 @@ you can open the gui with **`/shifted`**
 
 ### License
 
-Shifted is licensed under the **GNU Lesser General Public License v2.1** (`LGPL-2.1-only`). See [LICENSE](LICENSE).
+Copyright (C) 2026 FragPunk
+
+Licensed under [LGPL-2.1](LICENSE). If you use my code, credit me with a link to this repo

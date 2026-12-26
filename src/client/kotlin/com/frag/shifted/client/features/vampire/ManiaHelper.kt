@@ -376,7 +376,7 @@ object ManiaHelper {
                 }
                 return
             }
-            if (r !in 1..4) r = mineOnly(green, red, manias)
+            if (r !in 1..4 && repainted(green, red)) r = mineOnly(green, red, manias)
             if (r !in 1..4) return
         }
         anchorAt(t)
