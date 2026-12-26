@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 
 object HudManager {
-    val all: List<ShiftedHud> = listOf(UbikHud, BossRateHud, DropOddsHud) + Bloodfiend.MECHANICS.map { MechanicHud(it) }
+    val all: List<ShiftedHud> = listOf(UbikHud, BossRateHud, DropOddsHud, StakeHud) + Bloodfiend.MECHANICS.map { MechanicHud(it) }
 
     fun register() {
         HudElementRegistry.addLast(Shifted.id("huds")) { ctx, _ ->

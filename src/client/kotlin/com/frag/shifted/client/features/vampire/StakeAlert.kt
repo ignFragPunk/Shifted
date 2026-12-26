@@ -31,6 +31,7 @@ object StakeAlert {
     private var fade = 0f
     private var warned = -1 // boss id
     private val timer = Fx.FrameTimer()
+    private val cfg get() = ConfManager.config.bosses
 
     fun register() {
         ClientTickEvents.END_CLIENT_TICK.register { tick(it) }
@@ -40,7 +41,7 @@ object StakeAlert {
         slot = -1
         val me = mc.player ?: return
         val b = BossTracker.mine ?: return
-        if (!ConfManager.config.bosses.stakeAlert || !Location.inRift()) return
+        if (!cfg.stakeAlert || !Location.inRift()) return
         val ids = List(9) { id(me.inventory.getItem(it)) }
         val stake = ids.indices.filter { ids[it].endsWith("STEAK_STAKE") }.maxByOrNull { ids[it].length }
         if (stake == null && b.id != warned && mc.gui.screen() == null) {
@@ -66,15 +67,17 @@ object StakeAlert {
     // boss in reach and in your crosshair
     fun aimed(): Boolean {
         val mc = Minecraft.getInstance()
-        return slot >= 0 && mc.options.cameraType.isFirstPerson && (mc.hitResult as? EntityHitResult)?.entity === boss
+        return cfg.stakeCh && slot >= 0 && mc.options.cameraType.isFirstPerson && (mc.hitResult as? EntityHitResult)?.entity === boss
     }
 
+    fun showText() = cfg.stakeText && slot >= 0 && !aimed()
+
     // outlines your boss
-    fun glowing(id: Int) = slot >= 0 && boss?.id == id
+    fun glowing(id: Int) = cfg.stakeHl && slot >= 0 && boss?.id == id
     fun glowColor(id: Int) = if (glowing(id)) Theme.HUD_ACCENT_RGB else -1
 
     fun draw(ctx: GuiGraphicsExtractor) {
-        fade = Fx.approach(fade, if (slot >= 0) 1f else 0f, timer.tick(), 12f)
+        fade = Fx.approach(fade, if (cfg.stakeSlot && slot >= 0) 1f else 0f, timer.tick(), 12f)
         if (fade > 0f) trace(ctx, ctx.guiWidth() / 2 - 91 + last * 20, ctx.guiHeight() - 22)
         val stake = Minecraft.getInstance().player?.inventory?.getItem(last) ?: return
         if (aimed()) ctx.item(stake, (ctx.guiWidth() - 16) / 2, (ctx.guiHeight() - 16) / 2)
