@@ -141,7 +141,7 @@ object BossRate {
             val line = Component.literal("$pb$title in $took$old").withColor(if (new) Theme.GOLD_RGB else Theme.HUD_TEXT_RGB)
             Minecraft.getInstance().schedule { Chat.send(line) } // below hypixel's message
         }
-        Broadcast.killed(took, pb)
+        if (lastType == Slayer.VAMPIRE) Broadcast.killed(took, pb)
     }
 
     // break ? take it out of the boss time
