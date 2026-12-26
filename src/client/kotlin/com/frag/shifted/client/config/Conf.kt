@@ -105,6 +105,10 @@ class Conf {
         var maniaHelper = true // highlight mania safe blocks
         var impelWarn = true // warn to right click when an entity blocks a click impel
         var stakeAlert = true
+        var stakeHl = true // boss outline
+        var stakeSlot = true
+        var stakeCh = true // steak as crosshair
+        var stakeText = true
         var aggroAlert = true
         var aggroAdopt = true
         var aggroWarn = true

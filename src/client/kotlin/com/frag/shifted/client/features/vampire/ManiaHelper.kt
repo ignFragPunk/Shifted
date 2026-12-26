@@ -32,6 +32,7 @@ object ManiaHelper {
 
     // batch \\
     private const val MIN_CELLS = 8
+    private const val MIN_ARENA = 60
     private const val PURE = 0.8
     private const val TALLY_PURE = 0.95
     private const val KEEP = 0.5
@@ -368,6 +369,7 @@ object ManiaHelper {
                 if (k != decided && !ours(twins, t)) safe = emptyList()
                 return
             }
+            if (!repainted(green, red)) return
             r = colorFit(green, red, manias, t)
             if (r == UNSURE) {
                 if (k != null && k != lock) {
@@ -376,7 +378,7 @@ object ManiaHelper {
                 }
                 return
             }
-            if (r !in 1..4 && repainted(green, red)) r = mineOnly(green, red, manias)
+            if (r !in 1..4) r = mineOnly(green, red, manias)
             if (r !in 1..4) return
         }
         anchorAt(t)
@@ -475,7 +477,7 @@ object ManiaHelper {
         if (red.isEmpty()) return false
         val now = (green + red).mapTo(HashSet()) { key(it.x, it.z) }
         val mine = floorOf.keys.filter { dist(colX(it), colZ(it), bx, bz) < ARENA }
-        return mine.isNotEmpty() && mine.count { it in now }.toDouble() / mine.size >= COVER
+        return mine.size >= MIN_ARENA && mine.count { it in now }.toDouble() / mine.size >= COVER
     }
 
     private fun late(cells: List<BlockPos>, t: Long, manias: List<BossTracker.Mania>): Boolean {

@@ -75,6 +75,15 @@ class VampirePage : Page {
     // steak indicator \\
     private val stakeTitle = "Steak indicator"
     private val stakeOn = Segmented.toggle(bosses.stakeAlert) { bosses.stakeAlert = it }
+    private val glowTitle = "Boss outline"
+    private val stakeHl = Segmented.toggle(bosses.stakeHl) { bosses.stakeHl = it }
+    private val slotTitle = "Steak slot"
+    private val stakeSlot = Segmented.toggle(bosses.stakeSlot) { bosses.stakeSlot = it }
+    private val stakeChTitle = "Steak crosshair"
+    private val stakeCh = Segmented.toggle(bosses.stakeCh) { bosses.stakeCh = it }
+    private val textTitle = "Steak now text"
+    private val stakeText = Segmented.toggle(bosses.stakeText) { bosses.stakeText = it }
+    private var stakeExp = if (bosses.stakeAlert) 1f else 0f
 
     // phase skip helper \\
     private val skipTitle = "Phase skip helper"
@@ -131,7 +140,9 @@ class VampirePage : Page {
     // page \\
     override fun options() =
         listOf(hudTitle, maniaTitle, "Ichor predictor", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, stakeTitle, skipTitle, crossTitle, lineTitle, hideTitle,
+            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, stakeTitle, glowTitle,
+            slotTitle, stakeChTitle, textTitle,
+            skipTitle, crossTitle, lineTitle, hideTitle,
             aggroTitle, adoptTitle, warnTitle, lootTitle) +
                 Bloodfiend.MECHANICS.map { it.label } +
                 listOf(castTitle) + casts.map { "${it.title} broadcast" }
@@ -140,9 +151,10 @@ class VampirePage : Page {
                       mouseX: Int, mouseY: Int, dt: Float): Int {
         val y = drawHud(ctx, font, left, right, top, mouseX, mouseY, dt)
         val y2 = drawHelper(ctx, font, left, right, y, mouseX, mouseY, dt)
-        val y3 = drawSkip(ctx, font, left, right, y2, mouseX, mouseY, dt)
-        val y4 = drawAggro(ctx, font, left, right, y3, mouseX, mouseY, dt)
-        return drawCasts(ctx, font, left, right, y4, mouseX, mouseY, dt)
+        val y3 = drawStake(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y4 = drawSkip(ctx, font, left, right, y3, mouseX, mouseY, dt)
+        val y5 = drawAggro(ctx, font, left, right, y4, mouseX, mouseY, dt)
+        return drawCasts(ctx, font, left, right, y5, mouseX, mouseY, dt)
     }
 
     private fun drawHud(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -202,12 +214,33 @@ class VampirePage : Page {
         impelWarn.x = r2.ctrlX
         impelWarn.y = r2.ctrlY
         impelWarn.draw(ctx, font, mouseX, mouseY, dt)
-        val r3 = Rows.option(ctx, font, left, right, r2.bottom + 14, stakeTitle,
+        return r2.bottom + 14
+    }
+
+    private fun drawStake(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                          mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, stakeTitle,
             "outlines the boss and highlights your steak slot when you can use it", stakeOn.w, stakeOn.h)
-        stakeOn.x = r3.ctrlX
-        stakeOn.y = r3.ctrlY
+        stakeOn.x = row.ctrlX
+        stakeOn.y = row.ctrlY
+        val mainB = row.bottom
+        stakeExp = Fx.approach(stakeExp, if (bosses.stakeAlert) 1f else 0f, dt, 12f)
+        val full = 10 + 4 * ROW
+        val bottom = mainB + (full * stakeExp).toInt()
+
+        if (stakeExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * stakeExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, stakeTitle, row)
         stakeOn.draw(ctx, font, mouseX, mouseY, dt)
-        return r3.bottom + 14
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, stakeExp)
+            var y = sub(ctx, font, left, right, mainB + 10, glowTitle, stakeHl, a, mouseX, mouseY, dt)
+            y = sub(ctx, font, left, right, y, slotTitle, stakeSlot, a, mouseX, mouseY, dt)
+            y = sub(ctx, font, left, right, y, stakeChTitle, stakeCh, a, mouseX, mouseY, dt)
+            sub(ctx, font, left, right, y, textTitle, stakeText, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+        return bottom + 14
     }
 
     private fun drawSkip(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -351,16 +384,14 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || stakeOn.click(mx, my) || skipOn.click(mx, my) ||
-                (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) || hide.click(mx, my) || (hideT > 0.9f && opacity.click(mx, my)) ||
-                        lineColor.click(mx, my) || (aimT > 0.9f && aims.any { it.second.click(mx, my) }))) || aggroOn.click(mx, my) ||
-                (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) ||
-                adoptOn.click(mx, my) || castOn.click(mx, my) ||
-                (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) ||
-                (exp> 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))
-                        || (open("CLOTGOYLES") && clotBox.click(mx, my)) || (open("KILLER SPRING") && springBox.click(mx, my))
-                        || tracer.any { (k, s) -> open(k) && s.click(mx, my) }
-                        || rows.any { it.color.click(mx, my) || it.toggle.click(mx, my) }))
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || stakeOn.click(mx, my) ||
+                (stakeExp > 0.9f && (stakeHl.click(mx, my) || stakeSlot.click(mx, my) || stakeCh.click(mx, my) || stakeText.click(mx, my))) ||
+                skipOn.click(mx, my) || (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) || hide.click(mx, my) || (hideT > 0.9f && opacity.click(mx, my)) ||
+                lineColor.click(mx, my) || (aimT > 0.9f && aims.any { it.second.click(mx, my) }))) || aggroOn.click(mx, my) ||
+                (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) || adoptOn.click(mx, my) || castOn.click(mx, my) ||
+                (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) || (exp> 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))
+                || (open("CLOTGOYLES") && clotBox.click(mx, my)) || (open("KILLER SPRING") && springBox.click(mx, my))
+                || tracer.any { (k, s) -> open(k) && s.click(mx, my) } || rows.any { it.color.click(mx, my) || it.toggle.click(mx, my) }))
     }
 
     override fun keyPressed(event: KeyEvent) = casts.any { it.field.keyPressed(event) }.also { if (it) sync() }
