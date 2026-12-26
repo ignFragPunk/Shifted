@@ -4,6 +4,8 @@ A Hypixel Skyblock mod that is heavily focused on the rift QoL
 
 you can open the gui with **`/shifted`**
 
+![Shifted menu](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/gui.png)
+
 ---
 ## Features
 
@@ -21,6 +23,8 @@ you can open the gui with **`/shifted`**
 - **Aggro alert:** tells you when you aggroed someone's boss (joined a boss fight), and your helpers (mechanics Hud, mania helper, landing boxes, tracers) follow that boss
 - **Loot share helper:** shows what you still need to get loot share from another player's boss
 
+![Vampire slayer](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/vampire.png)
+
 ### Slayers
 
 - **Bosses per hour Hud:** for every slayer type, with a session reset
@@ -30,6 +34,8 @@ you can open the gui with **`/shifted`**
 - **Sven T5 highlight:** outlines sven t5 and the chief it hid in, and predicts which one it is flying to
 - **Sven T5 tracer:** draws a line to sven t5 and the chief it hid in
 - **Click swap order fix:** fixes the problem with vanilla mc bug where if the player click from slot 1 and swap to slot 2 in the same tick, it will click on the new slot, not the old slot. **Use at your own risk**
+
+![Sven T5 highlight](https://raw.githubusercontent.com/ignFragPunk/Shifted/main/images/sven.png)
 
 ### Rift
 
@@ -64,4 +70,6 @@ you can open the gui with **`/shifted`**
 
 ### License
 
-Shifted is licensed under the **GNU Lesser General Public License v2.1** (`LGPL-2.1-only`). See [LICENSE](LICENSE).
+Copyright (C) 2026 FragPunk
+
+Licensed under [LGPL-2.1](LICENSE). If you use my code, credit me with a link to this repo
