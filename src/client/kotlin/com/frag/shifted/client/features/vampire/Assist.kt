@@ -144,7 +144,7 @@ object Assist {
         if (!hurt && !door && sound.location() != SoundEvents.PLAYER_ATTACK_WEAK.location()) return
         val lvl = Minecraft.getInstance().level ?: return
         val boss = when {
-            door -> boxes.entries.filter { (_, trail) -> trail.last().inflate(1.0).contains(pos) }.minByOrNull { it.value.last().center.distanceToSqr(pos) }
+            door -> boxes.entries.filter { (_, trail) -> trail.last().inflate(3.0).contains(pos) }.minByOrNull { it.value.last().center.distanceToSqr(pos) }
             // boss hurt sound plays inside its body, closer than any player
             hurt -> boxes.entries.firstOrNull { (_, trail) ->
                 val box = trail.last()
