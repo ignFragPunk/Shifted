@@ -29,16 +29,18 @@ class RiftPage : Page {
     private val cruxTitle = "Crux helper"
     private val scribeTitle = "Scribe coal"
     private val alwaysTitle = "always visible"
+    private val skipTitle = "Scribe skip"
     private val frozTitle = "Frozille ice"
     private val cruxOn = Segmented.toggle(crux.on) { crux.on = it }
     private val scribe = Segmented.toggle(crux.scribe) { crux.scribe = it }
     private val scribeAlways = Segmented.toggle(crux.scribeT) { crux.scribeT = it }
+    private val scribeSkip = Segmented.toggle(crux.scribeSkip) { crux.scribeSkip = it }
     private val frozille = Segmented.toggle(crux.frozille) { crux.frozille = it }
     private var cruxExp = if (crux.on) 1f else 0f
     private var alwaysExp = if (crux.scribe) 1f else 0f
 
     // page \\
-    override fun options() = listOf(ubikTitle, hudTitle, cruxTitle, scribeTitle, "Scribe $alwaysTitle", frozTitle)
+    override fun options() = listOf(ubikTitle, hudTitle, cruxTitle, scribeTitle, "Scribe $alwaysTitle", skipTitle, frozTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -88,13 +90,13 @@ class RiftPage : Page {
 
     private fun drawCrux(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                          mouseX: Int, mouseY: Int, dt: Float): Int {
-        val row = Rows.layout(font, left, right, top, cruxTitle, "highlights the blocks rift entities place", cruxOn.w, cruxOn.h)
+        val row = Rows.layout(font, left, right, top, cruxTitle, "highlights the blocks rift entities place, scribe skip won't work if other players are near the scribe", cruxOn.w, cruxOn.h)
         cruxOn.x = row.ctrlX
         cruxOn.y = row.ctrlY
         val mainB = row.bottom
         cruxExp = Fx.approach(cruxExp, if (crux.on) 1f else 0f, dt, 12f)
         alwaysExp = Fx.approach(alwaysExp, if (crux.scribe) 1f else 0f, dt, 12f)
-        val full = 10 + 2 * ROW + (ROW * alwaysExp).toInt()
+        val full = 10 + 3 * ROW + (ROW * alwaysExp).toInt()
         val bottom = mainB + (full * cruxExp).toInt()
 
         if (cruxExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * cruxExp).toInt() shl 24) or Theme.INK_RGB)
@@ -108,6 +110,7 @@ class RiftPage : Page {
             y = Rows.subSubAnim(ctx, font, left, right, y, alwaysTitle, scribeAlways, a, alwaysExp, mouseX, mouseY, dt)
             val end = y - ROW + 10
             if (end > py + ROW - 4) ctx.fill(left + 14, py + ROW - 4, left + 16, end, a or Theme.ACCENT_RGB)
+            y = sub(ctx, font, left, right, y, skipTitle, scribeSkip, a, mouseX, mouseY, dt)
             sub(ctx, font, left, right, y, frozTitle, frozille, a, mouseX, mouseY, dt)
             ctx.disableScissor()
         }
@@ -120,5 +123,5 @@ class RiftPage : Page {
                 (ubikExp > 0.9f && ubikDuration.click(mx, my)) ||
                 ubikHud.click(mx, my) ||
                 cruxOn.click(mx, my) ||
-                (cruxExp > 0.9f && (scribe.click(mx, my) || (alwaysExp > 0.9f && scribeAlways.click(mx, my)) || frozille.click(mx, my)))
+                (cruxExp > 0.9f && (scribe.click(mx, my) || (alwaysExp > 0.9f && scribeAlways.click(mx, my)) || scribeSkip.click(mx, my) || frozille.click(mx, my)))
 }

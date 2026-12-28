@@ -171,7 +171,7 @@ object Sven {
             val n = s.customName?.string ?: continue
             val soul = SOUL in n
             if (!soul && WOLVES.none { it in n }) continue
-            val w = wolves.filter { it.id !in pack && it.id != boss && s.y - it.y in 0.3..3.0 }
+            val w = wolves.filter { it.isAlive && it.id !in pack && it.id != boss && s.id - it.id in 1..5 && s.y - it.y in 0.3..3.0 }
                 .minByOrNull { sq(it.x - s.x) + sq(it.z - s.z) } ?: continue
             if (sq(w.x - s.x) + sq(w.z - s.z) >= TAG_XZ) continue
             if (owner(w, owners, wolves)?.contains(mine) != true) continue

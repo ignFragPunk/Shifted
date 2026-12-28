@@ -2,7 +2,9 @@ package com.frag.shifted.client.features.vampire
 
 import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.features.rift.ScribeSkip
 import com.frag.shifted.client.features.slayers.Sven
+import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.mojang.renderpearl.api.pipeline.ColorTargetState
@@ -61,7 +63,6 @@ object Tracers {
     }
 
     private fun on(key: String): Boolean {
-        if (key == "CLOTGOYLES" && PhaseSkip.hiding()) return false
         val b = ConfManager.config.bosses
         return b.hud && key in b.tracers && key !in b.hidden
     }
@@ -71,8 +72,9 @@ object Tracers {
         val lvl = Minecraft.getInstance().level ?: return
         if (!Location.onHypixel() || !Location.inRift()) return
 
+        for (id in ScribeSkip.mine()) glow[id + 1] = Theme.HUD_ACCENT_RGB // head only
         if (on("ICHOR")) for (e in BossTracker.ownIchors()) glow[skull(lvl, e).id] = LandingBox.color("ICHOR") and 0xFFFFFF
-        if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
+        if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) if (!PhaseSkip.gone(e.id) && !PhaseSkip.faded(e.id)) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
         if (on("KILLER SPRING")) for (top in BossTracker.ownSprings()) {
             for (id in top.id - 6 until top.id) {
                 val s = lvl.getEntity(id) as? ArmorStand ?: continue
@@ -99,7 +101,7 @@ object Tracers {
                 val p = e.getPosition(pt)
                 ends += Vec3(p.x, towerMid(p), p.z) to LandingBox.color("KILLER SPRING")
             }
-            if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) ends += e.getPosition(pt).add(0.0, HOUND_MID, 0.0) to LandingBox.color("CLOTGOYLES")
+            if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) if (!PhaseSkip.gone(e.id) && !PhaseSkip.faded(e.id)) ends += e.getPosition(pt).add(0.0, HOUND_MID, 0.0) to LandingBox.color("CLOTGOYLES")
         } else if (ConfManager.config.slayers.svenTracer) {
             Sven.target(lvl)?.let { ends += it.getPosition(pt).add(0.0, WOLF_MID, 0.0) to (0xFF000000.toInt() or Sven.GLOW) }
         }

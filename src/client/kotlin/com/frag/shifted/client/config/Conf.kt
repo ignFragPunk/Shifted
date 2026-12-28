@@ -142,6 +142,7 @@ class Conf {
         var on = true
         var scribe = true
         var scribeT = true
+        var scribeSkip = true
         var frozille = true
     }
 
