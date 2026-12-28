@@ -9,9 +9,11 @@ class AccountData {
     var rtt = ArrayList<Long>()
     var mf = mutableMapOf<String, Double>()
     var dry = mutableMapOf<String, DryStreak>()
+    var worst = mutableMapOf<String, Int>() // most kills one drop took
     var dyeYear = 0L // last year you opened vincent's dyes menu
     var sangria = 1 // its boost that year
     var best = mutableMapOf<String, Long>() // fastest kill of each boss
+    var parts = mutableMapOf<String, List<Long>>() // fastest phase skips of each boss
 }
 
 class DryStreak {

@@ -4,8 +4,10 @@ import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.config.DryStreak
 import com.frag.shifted.client.features.slayers.BossRate
 import com.frag.shifted.client.features.slayers.Slayer
+import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Chat
 import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
 
 // how dry you are on each drop, rng meter not counted
 object DropOdds {
@@ -38,16 +40,33 @@ object DropOdds {
     private fun dye(text: String) {
         val (player, dye) = DYE.find(text)?.destructured ?: return
         if (player != Minecraft.getInstance().player?.name?.string) return
+        val now = System.currentTimeMillis()
         for (d in drops()) if (d.name == dye) {
-            got[d.id] = System.currentTimeMillis()
-            account.dry.remove(d.id) // in case the kill came first
+            got[d.id] = now
+            found(d, if (now - BossRate.lastKillAt < DROP_MS) 0 else 1) // in case the kill came first
         }
+    }
+
+    // your streak
+    private fun found(d: DropData.Drop, last: Int = 1) {
+        val kills = (account.dry.remove(d.id)?.kills ?: 0) + last
+        val worst = account.worst[d.id]
+        account.worst[d.id] = maxOf(kills, worst ?: 0)
+        val cfg = ConfManager.config.loot
+        if (!cfg.odds || d.id !in cfg.picks) return
+        val new = worst != null && kills > worst
+        val old = if (worst == null || new) "" else " · worst streak $worst"
+        val line = Component.literal("${if (new) "NEW WORST STREAK! " else ""}You got ").withColor(Theme.HUD_TEXT_RGB)
+            .append(Component.literal(d.name).withColor(d.rgb))
+            .append(" after $kills ${if (kills == 1) "boss" else "bosses"}!$old")
+        Minecraft.getInstance().schedule { Chat.send(line) } // below hypixel's message
     }
 
     fun kill(type: Slayer, now: Long) {
         if (type == Slayer.VAMPIRE) for (d in drops()) {
-            if (now - (got[d.id] ?: 0L) < DROP_MS) account.dry.remove(d.id)
-            else account.dry.getOrPut(d.id) { DryStreak() }.apply {
+            if (now - (got[d.id] ?: 0L) < DROP_MS) {
+                if (!d.name.endsWith(" Dye")) found(d) // dyes are done in their own line
+            } else account.dry.getOrPut(d.id) { DryStreak() }.apply {
                 kills++
                 dry += next(d)
             }

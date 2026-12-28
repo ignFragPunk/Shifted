@@ -5,6 +5,7 @@ import com.frag.shifted.client.config.SlayerSession
 import com.frag.shifted.client.features.loot.DropOdds
 import com.frag.shifted.client.features.vampire.BossTracker
 import com.frag.shifted.client.features.vampire.Broadcast
+import com.frag.shifted.client.features.vampire.FightResults
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.hud.Toasts
 import com.frag.shifted.client.utils.Chat
@@ -85,7 +86,10 @@ object BossRate {
             questStart = System.currentTimeMillis()
             spawnAt = 0L
         }
-        if (SPAWNED.containsMatchIn(text)) spawnAt = System.currentTimeMillis()
+        if (SPAWNED.containsMatchIn(text)) {
+            spawnAt = System.currentTimeMillis()
+            FightResults.start()
+        }
         if (CANCELLED.containsMatchIn(text)) {
             questStart = 0L
             spawnAt = 0L
@@ -139,6 +143,7 @@ object BossRate {
             val title = listOfNotNull(lastType?.display, tier, "killed").joinToString(" ")
             Toasts.show(title, took + old.ifEmpty { " · personal best" }, shine = Theme.GOLD_RGB.takeIf { new })
             val line = Component.literal("$pb$title in $took$old").withColor(if (new) Theme.GOLD_RGB else Theme.HUD_TEXT_RGB)
+            FightResults.link(boss, spawnAt, spawnAt + ms)?.let { line.append(it) }
             Minecraft.getInstance().schedule { Chat.send(line) } // below hypixel's message
         }
         if (lastType == Slayer.VAMPIRE) Broadcast.killed(took, pb)
