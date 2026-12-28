@@ -235,7 +235,7 @@ object PhaseSkip {
         // hidden clots still block your hits
         if (cfg.hideClots && cfg.clotOpacity == 0 && clots.isNotEmpty()) {
             val vc = buffers.getBuffer(RenderTypes.lines())
-            for (e in clots) LandingBox.box(vc, pose, cam, e.getPosition(pt), 0.6, 0.3, LandingBox.color("CLOTGOYLES"))
+            for (e in clots) if (e.id in gone) LandingBox.box(vc, pose, cam, e.getPosition(pt), 0.6, 0.3, LandingBox.color("CLOTGOYLES"))
         }
         val now = bend ?: return
         // jumps to the other side, never slides over the clots

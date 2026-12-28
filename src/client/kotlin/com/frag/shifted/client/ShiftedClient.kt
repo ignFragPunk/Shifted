@@ -7,6 +7,7 @@ import com.frag.shifted.client.features.slayers.BossRate
 import com.frag.shifted.client.features.vampire.BossTracker
 import com.frag.shifted.client.features.vampire.Broadcast
 import com.frag.shifted.client.features.rift.CruxHelper
+import com.frag.shifted.client.features.rift.ScribeSkip
 import com.frag.shifted.client.features.loot.DropData
 import com.frag.shifted.client.features.loot.DropOdds
 import com.frag.shifted.client.features.loot.DropSource
@@ -59,6 +60,7 @@ object ShiftedClient : ClientModInitializer {
 		Aggro.register()
 		Broadcast.register()
 		CruxHelper.register()
+		ScribeSkip.register()
 		Sven.register()
 		UpdateChecker.register()
 	}

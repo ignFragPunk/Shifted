@@ -42,6 +42,7 @@ you can open the gui with **`/shifted`**
 - **Ubik's Cube reminder:** once, or every few minutes, with an optional Hud timer
 - **Crux helper:**
   - **Scribe:** highlights the coal blocks a scribe places, and an *always visible* option keeps them visible behind other blocks
+  - **Scribe skip:** when your scribe floats up, it tells you how far to run so it comes back down without breaking the coal, won't work if other players are nearby (credits to aluniko for the method)
   - **Frozille:** highlights the ice shell the frozille spawns so you know which ice to break.
 
 ### Loot
