@@ -14,6 +14,7 @@ you can open the gui with **`/shifted`**
 - **Mechanics Hud:** timers for your boss's mechanics, Each one can be hidden, and each has its own color
 - **Mania helper:** highlights the safe blocks during mania, works even with bosses near yours
 - **Mania ending warning:** tells you when mania is safe and when it will end
+- **Impel click fix:** fixes the problem with vanilla mc where a click right after you turn is sent with your old angle, so the impel doesn't count. this delays your click at impel by 1 tick. **Use at your own risk**
 - **Ichor predictor:** tells you when ichor will spawn
 - **Steak indicator:** outlines the boss and highlights your steak slot when you can use it
 - **Phase skip helper:** helps you hit the boss between manias and shows when stonewrath will happen, with an option to hide clotgoyles

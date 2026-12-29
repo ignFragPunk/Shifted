@@ -1,17 +1,20 @@
 package com.frag.shifted.client.features.slayers
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.features.vampire.Impel
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.mixin.KeyMappingAccessor
 import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
+import net.minecraft.world.phys.EntityHitResult
 
 // mc runs presses in its own order, so a click can use the wrong slot
 // your order would get changed ? that press and everything after it waits 1 tick
 object ClickOrder {
     private val queue = ArrayDeque<KeyMapping>() // your presses in order
     private val held = HashMap<KeyMapping, Int>() // presses waiting for next tick
+    private var late = 0 // impel clicks from last tick
 
     private fun on() = ConfManager.config.slayers.clickOrder && Location.onHypixel()
     private fun opts() = Minecraft.getInstance().options
@@ -28,22 +31,28 @@ object ClickOrder {
 
     // every key and mouse press comes through here
     fun press(key: InputConstants.Key) {
+        if (clicks(opts().keyAttack) == 0) late = 0 // menus wipe waiting clicks
         if (on()) for (k in tracked()) if (k.matches(key)) queue.addLast(k)
     }
 
     // start of tick: sync with mc, then find the first press that's out of order
     fun startTick() {
         held.clear()
-        if (!on()) return queue.clear()
+        // aiming at a mob? skip it, else it hits while hypixel still has old angle
+        if (Minecraft.getInstance().hitResult is EntityHitResult) repeat(late) { opts().keyAttack.consumeClick() }
+        late = 0
+        val turned = Impel.waits()
+        if (!on() && !turned) return queue.clear()
         sync()
         val using = Minecraft.getInstance().player?.isUsingItem == true
         var top = 0
         var cut = false
         for (k in queue) {
-            if (!cut && rank(k) < top) cut = true
+            if (!cut && (rank(k) < top || turned && k === opts().keyAttack)) cut = true
             if (!cut) top = rank(k)
             else if (!using || rank(k) < 9) held.merge(k, 1, Int::plus)
         }
+        if (turned) late = held[opts().keyAttack] ?: 0
     }
 
     // true = this press waits for next tick

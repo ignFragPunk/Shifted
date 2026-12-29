@@ -108,7 +108,7 @@ object ConfManager {
         null to "Couldn't read that file"
     }
 
-    // takes an import, keeping broadcasts
+    // takes an import, broadcasts are already picked
     // takes renames too unless asked to merge them
     fun import(cfg: Conf, withRenames: Boolean): Boolean {
         val mine = config.items
@@ -118,7 +118,6 @@ object ConfManager {
         } else {
             cfg.items = mine
         }
-        cfg.broadcast = config.broadcast
         if (GSON.toJson(cfg) == GSON.toJson(config)) return false // no backup/undo if nothing has changed
         write(BACKUP, GSON.toJson(config))
         config = cfg

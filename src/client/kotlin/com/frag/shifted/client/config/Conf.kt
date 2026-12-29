@@ -104,6 +104,7 @@ class Conf {
         var tracers = mutableSetOf("ICHOR", "KILLER SPRING", "CLOTGOYLES")
         var maniaHelper = true // highlight mania safe blocks
         var impelWarn = true // warn to right click when an entity blocks a click impel
+        var impelClick = false // left click waits 1 tick if you just turned for a click impel
         var stakeAlert = true
         var stakeHl = true // boss outline
         var stakeSlot = true

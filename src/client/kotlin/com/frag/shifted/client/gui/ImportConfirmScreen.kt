@@ -1,15 +1,16 @@
 package com.frag.shifted.client.gui
 
-import com.frag.shifted.client.config.Conf
 import com.frag.shifted.client.gui.widgets.PageBtn
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
+import net.minecraft.util.FormattedCharSequence
 
-// asks before importing a shared config that renames items
-class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Import settings")) {
+// asks before importing a shared config that renames items, turns on click fixes or has broadcast msgs
+class ImportConfirmScreen(private val text: String, private val lines: List<String>, yes: String, no: String,
+                          done: (Boolean) -> Unit) : Screen(Component.literal("Import settings")) {
 
     private companion object {
         const val MAX_LINES = 15
@@ -18,8 +19,8 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
         const val BTN_GAP = 6
     }
 
-    private val withBtn = PageBtn("With renames") { ImportFlow.finish(cfg, true) }.apply { w = BTN_W }
-    private val withoutBtn = PageBtn("Without") { ImportFlow.finish(cfg, false) }.apply { w = BTN_W }
+    private val withBtn = PageBtn(yes) { done(true) }.apply { w = BTN_W }
+    private val withoutBtn = PageBtn(no) { done(false) }.apply { w = BTN_W }
     private val cancelBtn = PageBtn("Cancel") { onClose() }.apply { w = BTN_W }
     private val timer = Fx.FrameTimer()
 
@@ -29,11 +30,10 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
         super.extractRenderState(ctx, mouseX, mouseY, delta)
         val dt = timer.tick()
 
-        val renames = cfg.items.renames.entries.toList()
-        val shown = renames.take(MAX_LINES)
-        val more = renames.size - shown.size
-        val hint = font.split(Component.literal("This config renames items so make sure to check every rename, " +
-                "a cheap item look like an expensive one in a trade"), PW - 20)
+        val rows = lines.flatMap { font.split(Component.literal(it), PW - 24) }
+        val shown = rows.take(MAX_LINES)
+        val more = rows.size - shown.size
+        val hint = font.split(Component.literal(text), PW - 20)
         val ph = 22 + hint.size * 10 + 8 + shown.size * 11 + (if (more > 0) 11 else 0) + 12 + 18 + 10
         val x = (width - PW) / 2
         val y = ((height - ph) / 2).coerceAtLeast(4)
@@ -47,15 +47,15 @@ class ImportConfirmScreen(private val cfg: Conf) : Screen(Component.literal("Imp
             ty += 10
         }
         ty += 8
-        ty = drawRenames(ctx, x, ty, shown, more)
+        ty = drawLines(ctx, x, ty, shown, more)
         ty += 12
         drawButtons(ctx, x, ty, mouseX, mouseY, dt)
     }
 
-    private fun drawRenames(ctx: GuiGraphicsExtractor, x: Int, top: Int, shown: List<Map.Entry<String, String>>, more: Int): Int {
+    private fun drawLines(ctx: GuiGraphicsExtractor, x: Int, top: Int, shown: List<FormattedCharSequence>, more: Int): Int {
         var ty = top
-        for ((from, to) in shown) {
-            ctx.text(font, "$from  →  $to", x + 14, ty, Theme.TEXT, Theme.SHADOW)
+        for (line in shown) {
+            ctx.text(font, line, x + 14, ty, Theme.TEXT, Theme.SHADOW)
             ty += 11
         }
         if (more > 0) {
