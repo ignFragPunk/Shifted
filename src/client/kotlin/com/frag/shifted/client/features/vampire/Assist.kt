@@ -28,7 +28,6 @@ object Assist {
     private const val DRIFT = 16.0
     private const val RISE = 4.0 // leggings give +1 or +2 each
     private const val REACH = 3.6 // 3 block hits, and the sound is rounded but late
-    private const val NOT_ME = 1.0
     private val NUMBER = Regex("""[^\w-]{0,2}(\d[\d,]*)\W{0,2}""")
 
     // timings \\
@@ -40,21 +39,23 @@ object Assist {
     private const val SLACK = 45L
     private const val LATE = 100L
     private const val TICK_MS = 50L
-    private const val SAME = 15L // a number and its swing sound come together
     private const val TRAIL = 8
-    private const val SPOTS = 20
+    private const val SPOTS = 4
 
     // state \\
-    private class Pop(val boss: Int, val value: Double, val tick: Long, val ms: Long)
-    private class Click(val tick: Long, val ms: Long, val weapon: String)
+    private class Pop(val boss: Int, val value: Double, val tick: Long, val ms: Long, val left: Double = value) {
+        var swing: Sound? = null // the attacker's swing comes right after the number
+    }
+    private class Click(val tick: Long, val ms: Long, val weapon: String, val spots: List<Vec3>) {
+        var swung = false
+    }
     private class Drop(val boss: Int, val amount: Double, val dead: Boolean, val tick: Long)
-    private class Sound(val boss: Int, val tick: Long, val ms: Long, val pos: Vec3, val hurt: Boolean, val foreign: Boolean, val door: Boolean, val exact: Boolean) {
+    private class Sound(val boss: Int, val tick: Long, val ms: Long, val pos: Vec3, val hurt: Boolean, val door: Boolean, val exact: Boolean) {
         val swing: Boolean get() = !hurt && !door
     }
     private class Hit(val boss: Int, val pop: Pop, val value: Double, val weapon: String, val kill: Boolean) {
         val others = ArrayList<Pop>()
         val taps = ArrayList<Long>()
-        val heard = ArrayList<Pop>() // numbers your swing sound came with
         var near = 0 // other players in reach when it landed
     }
 
@@ -72,7 +73,6 @@ object Assist {
     private val drops = ArrayList<Drop>()
     private val sounds = ArrayList<Sound>()
     private val boxes = HashMap<Int, ArrayDeque<AABB>>()
-    private val path = ArrayDeque<Vec3>()
     private val spots = ArrayDeque<Vec3>() // every spot you sent, the server plays your swing on it
     private val dealt = HashMap<Int, Double>()
     private val hits = HashMap<Int, Int>()
@@ -105,7 +105,7 @@ object Assist {
     fun click(boss: Int, weapon: String) {
         if ((BossTracker.bosses.firstOrNull { it.id == boss }?.mechanics?.get("MANIA") ?: 0.0) > 0.6) return
         val tick = BossTracker.serverTick
-        val c = Click(tick, System.currentTimeMillis(), weapon)
+        val c = Click(tick, System.currentTimeMillis(), weapon, spots.toList())
         clicks.getOrPut(boss) { ArrayDeque() }.addLast(c)
         history.getOrPut(boss) { ArrayDeque() }.addLast(c)
         if ("Stake" in weapon) stakeTick[boss] = tick
@@ -125,12 +125,12 @@ object Assist {
         if (value >= MIN && mob != null && mob.boundingBox.center.distanceToSqr(stand.position()) <= NEAR * NEAR) {
             probeSeen += Pop(probeId, value, tick, now)
         }
-        if (clicks.isEmpty()) return
-        val (b, body) = BossTracker.bosses.filter { it.id in clicks }
+        if (history.isEmpty()) return
+        val (b, body) = BossTracker.bosses.filter { it.id in history }
             .mapNotNull { b -> lvl.getEntity(b.id)?.let { BossTracker.bodyUnder(lvl, it) }?.let { b to it } }
             .minByOrNull { it.second.boundingBox.center.distanceToSqr(stand.position()) } ?: return
         if (value < MIN || body.boundingBox.center.distanceToSqr(stand.position()) > NEAR * NEAR) return
-        val pop = Pop(b.id, value, tick, now)
+        val pop = Pop(b.id, value, tick, now, body.health.toDouble()) // last hit can't do more than what was left
         seen += pop
         if (b.hp > 0.0 && value > b.hp && tick - (stakeTick[b.id] ?: -100L) > MAX_CLICK) return // someone else's stake
         pops += pop
@@ -138,7 +138,7 @@ object Assist {
 
     // boss hurts and swings at bosses, to tell who landed a number
     fun sound(sound: SoundEvent, pos: Vec3) {
-        if (clicks.isEmpty()) return
+        if (history.isEmpty()) return
         val hurt = sound.location() == SoundEvents.PLAYER_HURT.location()
         val door = sound.location() == SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR.location()
         if (!hurt && !door && sound.location() != SoundEvents.PLAYER_ATTACK_WEAK.location()) return
@@ -153,10 +153,20 @@ object Assist {
             // knockback moves the boss before the sound comes
             else -> boxes.entries.filter { (_, trail) -> trail.any { it.distanceToSqr(pos) <= REACH * REACH } }.minByOrNull { it.value.last().distanceToSqr(pos) }
         } ?: return
-        val foreign = path.isNotEmpty() && path.none { it.distanceToSqr(pos) < NOT_ME * NOT_ME }
         val cell = { v: Vec3 -> Triple((v.x * 8).toInt(), (v.y * 8).toInt(), (v.z * 8).toInt()) }
-        val exact = spots.any { cell(it) == cell(pos) }
-        sounds += Sound(boss.key, BossTracker.serverTick, System.currentTimeMillis(), pos, hurt, foreign, door, exact)
+        val tick = BossTracker.serverTick
+        val now = System.currentTimeMillis()
+        val pop = seen.lastOrNull()?.takeIf { it.tick == tick && it.swing == null }
+        val id = pop?.boss ?: boss.key
+        val kill = tick - (stakeTick[id] ?: -100L) <= MAX_CLICK && sounds.any { it.door && it.boss == id && tick - it.tick <= 3 }
+        val band = if (kill) null else band()
+        val click = if (hurt || door) null else history[id].orEmpty().firstOrNull { c ->
+            tick - c.tick <= MAX_CLICK && (kill || !c.swung) && (band == null || now - c.ms in band) && c.spots.any { cell(it) == cell(pos) }
+        }
+        click?.swung = true
+        val s = Sound(boss.key, tick, now, pos, hurt, door, click != null)
+        sounds += s
+        if (s.swing) pop?.swing = s
     }
 
     fun tick() {
@@ -165,7 +175,6 @@ object Assist {
         val tick = BossTracker.serverTick
         if (ping.isEmpty()) ConfManager.account.ping.takeLast(RTT_SAMPLES).forEach { ping.addLast(it) }
         if (rtt.isEmpty()) ConfManager.account.rtt.takeLast(RTT_SAMPLES).forEach { rtt.addLast(it) }
-        path.keep(me.position(), TRAIL)
         spots.keep(me.position(), SPOTS)
         // a probe counts only if its number landed alone
         if (probeId != -1 && tick - probeAt > MAX_CLICK + COOLDOWN_TICKS) {
@@ -230,9 +239,8 @@ object Assist {
             // your click fits and max 1 player near ? no need to wait
             if (tick - h.pop.tick <= COOLDOWN_TICKS && (!fit || near > 1 && !last)) return@removeIf false
             h.near = near
-            h.others += seen.filter { it !== h.pop && it.boss == h.boss && abs(it.tick - h.pop.tick) < COOLDOWN_TICKS && deal(h.boss, h.weapon, it.value, h.pop.ms) }
+            h.others += seen.filter { it !== h.pop && it.boss == h.boss && abs(it.tick - h.pop.tick) < COOLDOWN_TICKS && !foreign(it) && deal(h.boss, h.weapon, it.value, h.pop.ms) }
             h.taps += taps
-            h.heard += (h.others + h.pop).filter { ours(it) }
             closed.getOrPut(h.boss) { ArrayList() } += h
             true
         }
@@ -265,7 +273,6 @@ object Assist {
         closed.clear()
         sounds.clear()
         boxes.clear()
-        path.clear()
         spots.clear()
         probeSeen.clear()
         probeId = -1
@@ -278,26 +285,11 @@ object Assist {
     private fun timed(c: Click, p: Pop, d: Drop, floor: Long, hiP: Long) =
         p.ms - c.ms >= floor && p.tick - c.tick in 0..hiP && d.tick - c.tick in 0..MAX_CLICK
 
-    // the swings right after the boss hurt landed numbers, one each in order
-    private fun swings(p: Pop, window: LongRange): List<Sound> {
-        val heard = sounds.filter { it.boss == p.boss }
-        val hurt = heard.lastOrNull { h -> h.hurt && abs(h.ms - p.ms) <= TICK_MS && seen.none { it !== p && it.boss == p.boss && abs(it.ms - h.ms) < abs(p.ms - h.ms) } }
-        val swings = if (hurt != null) heard.drop(heard.indexOf(hurt) + 1).filter { it.swing && it.tick == hurt.tick }
-        else heard.filter { it.swing && it.ms - p.ms in window }
-        return swings.filterIndexed { i, s -> i == 0 || s.pos != swings[i - 1].pos } // stacked copies of one swing
-    }
+    // swung somewhere else = not yours
+    private fun foreign(p: Pop) = p.swing?.exact == false
 
-    // swung a block away from you = not yours
-    private fun foreign(p: Pop): Boolean {
-        val s = swings(p, -2 * TICK_MS..TICK_MS)
-        return s.isNotEmpty() && s.all { it.foreign }
-    }
-
-    // your swing came with it, and every swing has a number
-    private fun ours(p: Pop): Boolean {
-        val s = swings(p, -SAME..SAME)
-        return s.any { it.exact } && s.size <= seen.count { it.boss == p.boss && abs(it.ms - p.ms) <= SAME }
-    }
+    // swung on your spot = yours
+    private fun ours(p: Pop) = p.swing?.exact == true
 
     // stake kill order: door, number, death, xp, then the killer's swing
     // only the killer hears the door
@@ -345,27 +337,32 @@ object Assist {
         val band = band() ?: return null
         val last = HashMap<String, Double>()
         var sum = 0.0
+        var next = 0L // your next hit can't land before this tick
         for (h in closed[id].orEmpty()) {
             if (h.kill || !deal(id, h.weapon, h.value, h.pop.ms)) continue
-            // doesn't fit your click ? take the one next to it that does
-            val pop = if (fits(h.pop, h.taps, band)) h.pop else h.others.singleOrNull { fits(it, h.taps, band) } ?: continue
-            val value = if (pop === h.pop) h.value else minOf(h.value, pop.value)
+            val fit = (h.others + h.pop).filter { it.tick >= next && !foreign(it) && fits(it, h.taps, band) }
+            // your swing, or the only one that fits, or the one like your last hit
+            val own = fit.filter { ours(it) }.minByOrNull { abs(it.value - (last[h.weapon] ?: 0.0)) }
+            val pop = own ?: h.pop.takeIf { it in fit } ?: fit.singleOrNull() ?: fit.singleOrNull { it.value == last[h.weapon] } ?: continue
+            val value = when (pop) {
+                h.pop -> h.value
+                own -> minOf(pop.value, pop.left)
+                else -> minOf(h.value, pop.value)
+            }
             val same = last[h.weapon]?.let { abs(value - it) < 1.0 } == true
-            val rivals = h.others.filter { it !== pop && fits(it, h.taps, band) && !(same && abs(it.value - value) >= 1.0) }
-            if (rivals.isEmpty()) {
+            val rivals = fit.filter { it !== pop && !(same && abs(it.value - value) >= 1.0) }
+            if (own != null || rivals.isEmpty()) {
                 last[h.weapon] = value
+                next = pop.tick + COOLDOWN_TICKS
                 sum += value
                 continue
             }
-            // your swing came with it, so one of them is yours
-            val own = (rivals + pop).filter { it in h.heard }
-            if (own.isNotEmpty() && own.maxOf { it.tick } - own.minOf { it.tick } <= 1) {
-                sum += minOf(h.value, own.minOf { it.value })
-                continue
-            }
             // more numbers than players near = one is yours
-            val ticks = rivals.map { it.tick } + h.pop.tick
-            if (ticks.max() - ticks.min() < COOLDOWN_TICKS && ticks.size > h.near) sum += minOf(h.value, rivals.minOf { it.value })
+            val ticks = (rivals + pop).map { it.tick }
+            if (ticks.max() - ticks.min() < COOLDOWN_TICKS && ticks.size > h.near) {
+                next = ticks.max() + COOLDOWN_TICKS
+                sum += minOf(value, rivals.minOf { it.value })
+            }
         }
         return sum to last
     }

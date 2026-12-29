@@ -71,6 +71,8 @@ class VampirePage : Page {
     // impel right click warning \\
     private val impelTitle = "Impel right click"
     private val impelWarn = Segmented.toggle(bosses.impelWarn) { bosses.impelWarn = it }
+    private val clickTitle = "Impel click fix"
+    private val impelClick = Segmented.toggle(bosses.impelClick) { bosses.impelClick = it }
 
     // steak indicator \\
     private val stakeTitle = "Steak indicator"
@@ -140,7 +142,7 @@ class VampirePage : Page {
     // page \\
     override fun options() =
         listOf(hudTitle, maniaTitle, "Ichor predictor", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, stakeTitle, glowTitle,
+            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, clickTitle, stakeTitle, glowTitle,
             slotTitle, stakeChTitle, textTitle,
             skipTitle, crossTitle, lineTitle, hideTitle,
             aggroTitle, adoptTitle, warnTitle, lootTitle) +
@@ -214,7 +216,12 @@ class VampirePage : Page {
         impelWarn.x = r2.ctrlX
         impelWarn.y = r2.ctrlY
         impelWarn.draw(ctx, font, mouseX, mouseY, dt)
-        return r2.bottom + 14
+        val r3 = Rows.option(ctx, font, left, right, r2.bottom + 14, clickTitle,
+            "if you turn and click in the same tick, mc sends your click with the old angle and the impel doesn't count. this sends the click 1 tick later. §c⚠ use at your own risk", impelClick.w, impelClick.h)
+        impelClick.x = r3.ctrlX
+        impelClick.y = r3.ctrlY
+        impelClick.draw(ctx, font, mouseX, mouseY, dt)
+        return r3.bottom + 14
     }
 
     private fun drawStake(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -384,7 +391,7 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || stakeOn.click(mx, my) ||
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || impelClick.click(mx, my) || stakeOn.click(mx, my) ||
                 (stakeExp > 0.9f && (stakeHl.click(mx, my) || stakeSlot.click(mx, my) || stakeCh.click(mx, my) || stakeText.click(mx, my))) ||
                 skipOn.click(mx, my) || (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) || hide.click(mx, my) || (hideT > 0.9f && opacity.click(mx, my)) ||
                 lineColor.click(mx, my) || (aimT > 0.9f && aims.any { it.second.click(mx, my) }))) || aggroOn.click(mx, my) ||

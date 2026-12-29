@@ -325,6 +325,7 @@ class ShiftedScreen(private val parent: Screen? = null) : Screen(Component.liter
 
     override fun mouseReleased(click: MouseButtonEvent): Boolean {
         ColorPicker.open?.release()
+        ConfManager.save() // saves even before the game crashes, so don't worry, W game changer
         return super.mouseReleased(click)
     }
 
