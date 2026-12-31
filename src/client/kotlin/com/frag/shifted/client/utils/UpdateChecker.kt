@@ -53,7 +53,8 @@ object UpdateChecker {
                 val obj = el.asJsonObject
                 if (obj.get("draft")?.asBoolean == true || obj.get("prerelease")?.asBoolean == true) continue
                 val tag = obj.get("tag_name")?.asString ?: continue
-                if (suffix.isNotEmpty() && !tag.endsWith(suffix)) continue
+                val jars = obj.getAsJsonArray("assets") ?: continue
+                if (jars.none { it.asJsonObject.get("name").asString.endsWith("$suffix.jar") }) continue
                 val ver = tag.removePrefix("v").substringBefore('+')
                 if (newer(ver, bestVer ?: cur)) {
                     bestVer = ver

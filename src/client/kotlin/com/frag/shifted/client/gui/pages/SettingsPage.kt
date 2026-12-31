@@ -45,15 +45,18 @@ class SettingsPage(private val screen: Screen) : Page {
         ConfManager.config.general.updateCheck = it
     }
 
+    private val offTitle = "Turn off all features"
+    private val offBtn = PageBtn("Turn off") { ImportFlow.allOff() }.apply { w = 70 }
+
     private val shareTitle = "Share settings"
     private val exportBtn = PageBtn("Export") { ImportFlow.export() }.apply { w = 70 }
-    private val importBtn = PageBtn("Import") { ImportFlow.fromClipboard() }.apply { w = 70 }
+    private val importBtn = PageBtn("Import") { ImportFlow.clipboard() }.apply { w = 70 }
 
-    private val undoTitle = "Undo last import"
+    private val undoTitle = "Undo last change"
     private val undoBtn = PageBtn("Undo") { ImportFlow.undo() }.apply { w = 70 }
 
     // page \\
-    override fun options() = listOf(accentTitle, backgroundTitle, hudOpacityTitle, hudPosTitle, updateTitle, shareTitle, undoTitle)
+    override fun options() = listOf(accentTitle, backgroundTitle, hudOpacityTitle, hudPosTitle, updateTitle, offTitle, shareTitle, undoTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -70,7 +73,12 @@ class SettingsPage(private val screen: Screen) : Page {
         update.y = u.ctrlY
         update.draw(ctx, font, mouseX, mouseY, dt)
 
-        val y = drawShare(ctx, font, left, right, u.bottom + 14, mouseX, mouseY, dt)
+        val o = Rows.option(ctx, font, left, right, u.bottom + 14, offTitle, "keeps your colors and item names, you can undo it for 10 minutes", offBtn.w, offBtn.h)
+        offBtn.x = o.ctrlX
+        offBtn.y = o.ctrlY
+        offBtn.draw(ctx, font, mouseX, mouseY, dt)
+
+        val y = drawShare(ctx, font, left, right, o.bottom + 14, mouseX, mouseY, dt)
         return if (ConfManager.canUndo()) drawUndo(ctx, font, left, right, y, mouseX, mouseY, dt) else y
     }
 
@@ -150,7 +158,7 @@ class SettingsPage(private val screen: Screen) : Page {
     private fun drawUndo(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                          mouseX: Int, mouseY: Int, dt: Float): Int {
         val row = Rows.option(ctx, font, left, right, top, undoTitle,
-            "Puts back your settings from before the last import", undoBtn.w, undoBtn.h)
+            "puts back your settings from before the last import or turn off", undoBtn.w, undoBtn.h)
         undoBtn.x = row.ctrlX
         undoBtn.y = row.ctrlY
         undoBtn.draw(ctx, font, mouseX, mouseY, dt)
@@ -160,6 +168,6 @@ class SettingsPage(private val screen: Screen) : Page {
     // input \\
     override fun click(mx: Double, my: Double): Boolean =
         preset(mx, my) || accentPicker.click(mx, my) || backgroundPicker.click(mx, my) || hudOpacity.click(mx, my) ||
-                editHud.click(mx, my) || update.click(mx, my) || exportBtn.click(mx, my) || importBtn.click(mx, my) ||
+                editHud.click(mx, my) || update.click(mx, my) || offBtn.click(mx, my) || exportBtn.click(mx, my) || importBtn.click(mx, my) ||
                 (ConfManager.canUndo() && undoBtn.click(mx, my))
 }

@@ -9,11 +9,11 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.EntityHitResult
 
 // right click on the impel subtitle when something blocks left click
-// hypixel checks a left click by where you looked last tick, so a click right after turning waits 1 tick
+// hypixel checks a click by where you looked last tick, so a click right after turning waits 1 tick
 object Impel {
     private val IMPEL = Regex("""Impel:\s*CLICK (UP|DOWN)""")
     private val SUFFIX = Component.literal(" - RIGHT CLICK").withStyle(ChatFormatting.RED, ChatFormatting.BOLD)
-    private const val LOOK = 52f // idk but this angle works btw
+    private const val LOOK = 52f  // idk but this angle works btw
     private const val SHOWN_MS = 250L
 
     private var side = 1 // -1 = up, 1 = down

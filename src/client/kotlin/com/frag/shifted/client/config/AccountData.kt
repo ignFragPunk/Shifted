@@ -14,6 +14,17 @@ class AccountData {
     var sangria = 1 // its boost that year
     var best = mutableMapOf<String, Long>() // fastest kill of each boss
     var parts = mutableMapOf<String, List<Long>>() // fastest phase skips of each boss
+    var quest = Quest()
+    var combat = 1.0 // combat xp bonus
+    var flat = 0.0
+}
+
+// vampire quest
+class Quest {
+    var target = 0 // 0 = no quest
+    var exact = 0 // from the scoreboard
+    var gains = ArrayList<Double>() // every +N
+    var goals = mutableSetOf<Int>() // the y in x/y Kills
 }
 
 class DryStreak {

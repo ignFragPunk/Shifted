@@ -1,6 +1,7 @@
 package com.frag.shifted.mixin;
 
 import com.frag.shifted.client.features.vampire.BossTracker;
+import com.frag.shifted.client.features.visual.Perf;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
@@ -16,5 +17,6 @@ public class ServerTickMixin {
     private void shifted$serverTick(ClientboundPingPacket packet, CallbackInfo ci) {
         if (!Minecraft.getInstance().isSameThread() || BossTracker.INSTANCE.getBundled()) return;
         BossTracker.INSTANCE.ping();
+        Perf.INSTANCE.tick();
     }
 }

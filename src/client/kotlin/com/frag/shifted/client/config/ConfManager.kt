@@ -120,19 +120,30 @@ object ConfManager {
         }
         if (GSON.toJson(cfg) == GSON.toJson(config)) return false // no backup/undo if nothing has changed
         write(BACKUP, GSON.toJson(config))
+        write(FILE, GSON.toJson(cfg)) // if this fails nothing changes
         config = cfg
         Theme.load(cfg.general)
-        save()
+        return true
+    }
+
+    fun allOff(): Boolean {
+        val old = GSON.toJson(config)
+        val off = GSON.fromJson(old, Conf::class.java).apply { allOff() }
+        if (GSON.toJson(off) == old) return false // a second click keeps the undo
+        write(BACKUP, old)
+        write(FILE, GSON.toJson(off))
+        config = off
         return true
     }
 
     fun canUndo() = System.currentTimeMillis() - BACKUP.toFile().lastModified() < UNDO_MS
 
     fun undo(): Boolean = try {
-        config = parse(Files.readString(BACKUP), shifted = false)
+        val old = parse(Files.readString(BACKUP), shifted = false)
+        write(FILE, GSON.toJson(old)) // if this fails the backup stays
+        config = old
         Theme.load(config.general)
         Files.delete(BACKUP)
-        save()
         true
     } catch (_: Exception) {
         false
