@@ -1,18 +1,26 @@
 package com.frag.shifted.client.features.rift
 
 import com.frag.shifted.client.config.ConfManager
+import com.frag.shifted.client.features.vampire.LandingBox
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.hud.Toasts
+import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
 import com.frag.shifted.client.utils.Sidebar
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback
 import net.minecraft.client.Minecraft
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.phys.Vec3
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 // skip method found by aluniko, credits to him
 object ScribeSkip {
@@ -24,6 +32,8 @@ object ScribeSkip {
     private const val STALE = 600
     private const val LAND = 10
     private const val HURT = 7
+    private const val SIDES = 96 // of the circle
+    private const val DOWN = 1.9 // he floats, the circle is near the ground
 
     // state \\
     private class Hit(var pos: Vec3) {
@@ -47,6 +57,7 @@ object ScribeSkip {
             InteractionResult.PASS
         }
         ClientTickEvents.END_CLIENT_TICK.register { tick(it) }
+        LevelRenderEvents.COLLECT_SUBMITS.register { ctx -> render(ctx) }
     }
 
     private fun tick(mc: Minecraft) {
@@ -73,6 +84,22 @@ object ScribeSkip {
             else -> "run away" to Theme.HUD_TEXT
         }
         Toasts.hold("scribe", "Scribe", listOf(text), if (left.isEmpty()) 1f else ((dist ?: 0.0) / AWAY).toFloat())
+    }
+
+    // red = someone is too close
+    private fun render(ctx: LevelRenderContext) {
+        val left = hits.values.filter { it.up && !it.out }
+        if (left.isEmpty()) return
+        val vc = Buffers(ctx.submitNodeCollector()).getBuffer(RenderTypes.lines())
+        val e = ctx.poseStack().last()
+        val cam = Minecraft.getInstance().gameRenderer.mainCamera().position()
+        for (h in left) {
+            val c = h.pos.subtract(cam)
+            val y = (c.y - DOWN).toFloat()
+            val color = if (near(h) == null) Theme.HUD_ACCENT else Theme.DANGER
+            val dots = (0..SIDES).map { it * 2 * PI / SIDES }.map { (c.x + cos(it) * AWAY).toFloat() to (c.z + sin(it) * AWAY).toFloat() }
+            dots.zipWithNext { a, b -> LandingBox.line(vc, e, a.first, y, a.second, b.first, y, b.second, color, 2f) }
+        }
     }
 
     // false = forget it

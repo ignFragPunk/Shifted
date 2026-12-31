@@ -29,40 +29,40 @@ object ImportFlow {
         }
     }
 
-    fun fromClipboard() = start(ConfManager.paste(Minecraft.getInstance().keyboardHandler.clipboard))
+    fun clipboard() = start(ConfManager.paste(Minecraft.getInstance().keyboardHandler.clipboard))
     fun fromFile(file: Path) = start(ConfManager.checkFile(file))
 
     private fun start(result: Pair<Conf?, String?>) {
         val (cfg, error) = result
-        if (cfg == null) say(error ?: "Import failed", false) else askFixes(cfg)
+        if (cfg == null) say(error ?: "Import failed", false) else fixes(cfg)
     }
 
     // the click fixes are at your own risk, so they need to ask the user
-    private fun askFixes(cfg: Conf) {
+    private fun fixes(cfg: Conf) {
         val mine = ConfManager.config
         val fixes = buildList {
             if (cfg.slayers.clickOrder && !mine.slayers.clickOrder) add("Click swap order fix")
             if (cfg.bosses.impelClick && !mine.bosses.impelClick) add("Impel click fix")
         }
-        // never turn off current sets
+        // keep off = yours stay off
         fun set(yes: Boolean) {
-            cfg.slayers.clickOrder = mine.slayers.clickOrder || yes && cfg.slayers.clickOrder
-            cfg.bosses.impelClick = mine.bosses.impelClick || yes && cfg.bosses.impelClick
-            askBroadcasts(cfg)
+            cfg.slayers.clickOrder = cfg.slayers.clickOrder && (yes || mine.slayers.clickOrder)
+            cfg.bosses.impelClick = cfg.bosses.impelClick && (yes || mine.bosses.impelClick)
+            broadcasts(cfg)
         }
         if (fixes.isEmpty()) set(false)
         else ask("This config turns on settings that change when your clicks are sent, use them at your own risk", fixes, "Turn on", "Keep off", ::set)
     }
 
     // show every message for broadcast
-    private fun askBroadcasts(cfg: Conf) {
+    private fun broadcasts(cfg: Conf) {
         val mine = ConfManager.config.broadcast
         val lines = messages(cfg.broadcast)
         fun set(yes: Boolean) {
             if (!yes) cfg.broadcast = mine
-            askRenames(cfg)
+            renames(cfg)
         }
-        if (lines.isEmpty() || lines == messages(mine)) set(false)
+        if (lines.isEmpty() || lines == messages(mine)) set(true)
         else ask("This config replaces your chat broadcasts, these messages are sent to party chat automatically so make sure to check every message",
             lines, "With broadcasts", "Without", ::set)
     }
@@ -75,9 +75,9 @@ object ImportFlow {
         Triple("Kill time", bc.time, bc.timeMsg),
     ).filter { it.second != Conf.Channel.OFF }.map { "${it.first}: ${it.third}" }
 
-    private fun askRenames(cfg: Conf) {
+    private fun renames(cfg: Conf) {
         if (cfg.items.renames.isEmpty()) return finish(cfg, false)
-        ask("This config renames items so make sure to check every rename, a cheap item look like an expensive one in a trade",
+        ask("This config renames items so make sure to check every rename, a cheap item can look like an expensive one in a trade",
             cfg.items.renames.map { "${it.key}  →  ${it.value}" }, "With renames", "Without") { finish(cfg, it) }
     }
 
@@ -86,13 +86,26 @@ object ImportFlow {
 
     fun finish(cfg: Conf, withRenames: Boolean) {
         val n = cfg.items.renames.size
-        if (!ConfManager.import(cfg, withRenames)) say("That's already your config", true)
-        else say(if (withRenames) "Imported, with $n item renames" else "Imported", true)
+        try {
+            if (!ConfManager.import(cfg, withRenames)) say("That's already your config", true)
+            else say(if (withRenames) "Imported, with $n item renames" else "Imported", true)
+        } catch (_: Exception) {
+            say("Couldn't write to the config folder, nothing was changed", false)
+        }
         Minecraft.getInstance().gui.setScreen(ShiftedScreen()) // fresh menu
     }
 
+    fun allOff() {
+        try {
+            say(if (ConfManager.allOff()) "All features are off" else "All features are already off", true)
+        } catch (_: Exception) {
+            say("Couldn't write to the config folder, nothing was changed", false)
+        }
+        Minecraft.getInstance().gui.setScreen(ShiftedScreen())
+    }
+
     fun undo() {
-        if (ConfManager.undo()) say("Import undone", true) else say("Nothing to undo", false)
+        if (ConfManager.undo()) say("Undone", true) else say("Couldn't undo", false)
         Minecraft.getInstance().gui.setScreen(ShiftedScreen())
     }
 }

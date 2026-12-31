@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component
 class RiftPage : Page {
     private val ubik get() = ConfManager.config.ubik
     private val crux get() = ConfManager.config.crux
+    private val rift get() = ConfManager.config.rift
 
     // ubik cube \\
     private val ubikTitle = "Ubik's cube reminder"
@@ -39,14 +40,29 @@ class RiftPage : Page {
     private var cruxExp = if (crux.on) 1f else 0f
     private var alwaysExp = if (crux.scribe) 1f else 0f
 
+    // tp ovlay \\
+    private val tpTitle = "Teleport block overlay"
+    private val overlay = Segmented.toggle(rift.tpBox) { rift.tpBox = it }
+
+    // effigies \\
+    private val effigyTitle = "Effigy tracker"
+    private val effigyOn = Segmented.toggle(rift.effigies) { rift.effigies = it }
+    private val timerTitle = "Timers on Hud"
+    private val effigyHud = Segmented.toggle(rift.effigyHud) { rift.effigyHud = it }
+    private val outlineTitle = "Effigy outline"
+    private val effigyBox = Segmented.toggle(rift.effigyBox) { rift.effigyBox = it }
+    private var effigyExp = if (rift.effigies) 1f else 0f
+
     // page \\
-    override fun options() = listOf(ubikTitle, hudTitle, cruxTitle, scribeTitle, "Scribe $alwaysTitle", skipTitle, frozTitle)
+    override fun options() = listOf(ubikTitle, hudTitle, cruxTitle, scribeTitle, "$scribeTitle $alwaysTitle", skipTitle, frozTitle, tpTitle, effigyTitle, timerTitle, outlineTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
         val y = drawUbik(ctx, font, left, right, top, mouseX, mouseY, dt)
         val y2 = drawUbikHud(ctx, font, left, right, y, mouseX, mouseY, dt)
-        return drawCrux(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y3 = drawCrux(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y4 = drawAotl(ctx, font, left, right, y3, mouseX, mouseY, dt)
+        return drawEffigies(ctx, font, left, right, y4, mouseX, mouseY, dt)
     }
 
     private fun drawUbik(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -117,11 +133,46 @@ class RiftPage : Page {
         return bottom + 14
     }
 
+    private fun drawAotl(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                          mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.option(ctx, font, left, right, top, tpTitle, "outlines the block you'll land on with aotl", overlay.w, overlay.h)
+        overlay.x = row.ctrlX
+        overlay.y = row.ctrlY
+        overlay.draw(ctx, font, mouseX, mouseY, dt)
+        return row.bottom + 14
+    }
+
+    private fun drawEffigies(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                             mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, effigyTitle, "effigies spawn 20 minutes after they break, this shows when and outlines the ones you can break", effigyOn.w, effigyOn.h)
+        effigyOn.x = row.ctrlX
+        effigyOn.y = row.ctrlY
+        val mainB = row.bottom
+        effigyExp = Fx.approach(effigyExp, if (rift.effigies) 1f else 0f, dt, 12f)
+        val full = 10 + 2 * ROW
+        val bottom = mainB + (full * effigyExp).toInt()
+
+        if (effigyExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * effigyExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, effigyTitle, row)
+        effigyOn.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, effigyExp)
+            val y = sub(ctx, font, left, right, mainB + 10, timerTitle, effigyHud, a, mouseX, mouseY, dt)
+            sub(ctx, font, left, right, y, outlineTitle, effigyBox, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+        return bottom + 14
+    }
+
     // input \\
     override fun click(mx: Double, my: Double): Boolean =
         ubikMode.click(mx, my) ||
                 (ubikExp > 0.9f && ubikDuration.click(mx, my)) ||
                 ubikHud.click(mx, my) ||
+                overlay.click(mx, my) ||
+                effigyOn.click(mx, my) ||
+                (effigyExp > 0.9f && (effigyHud.click(mx, my) || effigyBox.click(mx, my))) ||
                 cruxOn.click(mx, my) ||
                 (cruxExp > 0.9f && (scribe.click(mx, my) || (alwaysExp > 0.9f && scribeAlways.click(mx, my)) || scribeSkip.click(mx, my) || frozille.click(mx, my)))
 }

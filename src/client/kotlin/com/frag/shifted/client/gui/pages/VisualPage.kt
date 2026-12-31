@@ -2,7 +2,11 @@ package com.frag.shifted.client.gui.pages
 
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.features.visual.ItemRenamer
+import com.frag.shifted.client.features.visual.PartyHighlight
+import com.frag.shifted.client.gui.Fx
 import com.frag.shifted.client.gui.Theme
+import com.frag.shifted.client.gui.pages.Rows.ROW
+import com.frag.shifted.client.gui.pages.Rows.sub
 import com.frag.shifted.client.gui.widgets.ColorPicker
 import com.frag.shifted.client.gui.widgets.PageBtn
 import com.frag.shifted.client.gui.widgets.Segmented
@@ -26,6 +30,24 @@ class VisualPage : Page {
     private val skillTitle = "Skill level numbers"
     private val skill = Segmented.toggle(visual.skillNums) { visual.skillNums = it }
 
+    private val frontTitle = "Skip front view"
+    private val front = Segmented.toggle(visual.skipFront) { visual.skipFront = it }
+
+    private val partyTitle = "Party highlight"
+    private val party = Segmented.toggle(visual.partyHighlight) { visual.partyHighlight = it }
+    private val partyColor = ColorPicker(visual.partyColor, PartyHighlight.BLUE) { visual.partyColor = it }
+
+    private val stashTitle = "Short stash message"
+    private val stash = Segmented.toggle(visual.stashLine) { visual.stashLine = it }
+    private val everyTitle = "Remind every"
+    private val stashEvery = Segmented(listOf("1m", "10m", "30m"), when (visual.stashEvery) { 10 -> 1; 30 -> 2; else -> 0 }) {
+        visual.stashEvery = when (it) { 1 -> 10; 2 -> 30; else -> 1 }
+    }.apply { w = 100 }
+    private var stashExp = if (visual.stashLine) 1f else 0f
+
+    private val perfTitle = "FPS, TPS and ping Hud"
+    private val perf = Segmented.toggle(visual.perfHud) { visual.perfHud = it }
+
     // item names \\
     private val namesTitle = "Item names"
 
@@ -45,7 +67,7 @@ class VisualPage : Page {
     }
 
     // page \\
-    override fun options() = listOf(nauseaTitle, skillTitle, namesTitle)
+    override fun options() = listOf(nauseaTitle, skillTitle, frontTitle, partyTitle, stashTitle, everyTitle, perfTitle, namesTitle)
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
@@ -66,7 +88,52 @@ class VisualPage : Page {
         skill.x = r2.ctrlX
         skill.y = r2.ctrlY
         skill.draw(ctx, font, mouseX, mouseY, dt)
-        return r2.bottom + 14
+
+        val r3 = Rows.option(ctx, font, left, right, r2.bottom + 14, frontTitle,
+            "f5 only switches between first person and the back view", front.w, front.h)
+        front.x = r3.ctrlX
+        front.y = r3.ctrlY
+        front.draw(ctx, font, mouseX, mouseY, dt)
+
+        val r4 = Rows.option(ctx, font, left, right, r3.bottom + 14, partyTitle,
+            "outlines your party members, if you joined the party before opening the game do /pl once", partyColor.w + 4 + party.w, party.h)
+        partyColor.x = r4.ctrlX
+        partyColor.y = r4.ctrlY
+        partyColor.draw(ctx, mouseX, mouseY, dt)
+        party.x = r4.ctrlX + partyColor.w + 4
+        party.y = r4.ctrlY
+        party.draw(ctx, font, mouseX, mouseY, dt)
+
+        val y = drawStash(ctx, font, left, right, r4.bottom + 14, mouseX, mouseY, dt)
+        val r5 = Rows.option(ctx, font, left, right, y, perfTitle,
+            "shows your correct and current tps, fps and ping", perf.w, perf.h)
+        perf.x = r5.ctrlX
+        perf.y = r5.ctrlY
+        perf.draw(ctx, font, mouseX, mouseY, dt)
+        return r5.bottom + 14
+    }
+
+    private fun drawStash(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                          mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, stashTitle,
+            "hypixel's stash reminder takes 5 lines, this makes it 1 and hides \"didn't fit in your inventory\" messages", stash.w, stash.h)
+        stash.x = row.ctrlX
+        stash.y = row.ctrlY
+        val mainB = row.bottom
+        stashExp = Fx.approach(stashExp, if (visual.stashLine) 1f else 0f, dt, 12f)
+        val full = 10 + ROW
+        val bottom = mainB + (full * stashExp).toInt()
+
+        if (stashExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * stashExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, stashTitle, row)
+        stash.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, stashExp)
+            sub(ctx, font, left, right, mainB + 10, everyTitle, stashEvery, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+        return bottom + 14
     }
 
     private fun drawAddRow(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -119,7 +186,7 @@ class VisualPage : Page {
     // input \\
     override fun click(mx: Double, my: Double): Boolean {
         val onField = from.click(mx, my) or to.click(mx, my)
-        return onField || nausea.click(mx, my) || skill.click(mx, my) || color.click(mx, my) || add.click(mx, my) ||
+        return onField || nausea.click(mx, my) || skill.click(mx, my) || front.click(mx, my) || party.click(mx, my) || partyColor.click(mx, my) || stash.click(mx, my) || (stashExp > 0.9f && stashEvery.click(mx, my)) || perf.click(mx, my) || color.click(mx, my) || add.click(mx, my) ||
                 entries.any { it.picker.click(mx, my) || it.remove.click(mx, my) }
     }
 

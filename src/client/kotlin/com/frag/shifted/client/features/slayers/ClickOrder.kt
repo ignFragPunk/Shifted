@@ -48,7 +48,7 @@ object ClickOrder {
         var top = 0
         var cut = false
         for (k in queue) {
-            if (!cut && (rank(k) < top || turned && k === opts().keyAttack)) cut = true
+            if (!cut && (rank(k) < top || turned && rank(k) >= 9)) cut = true
             if (!cut) top = rank(k)
             else if (!using || rank(k) < 9) held.merge(k, 1, Int::plus)
         }

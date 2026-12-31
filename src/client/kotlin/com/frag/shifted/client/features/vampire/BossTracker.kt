@@ -334,6 +334,8 @@ object BossTracker {
 
     fun isBody(id: Int) = id == lastBody
 
+    fun bossBody() = (level?.getEntity(bodyId) as? LivingEntity)?.takeIf { !it.isDeadOrDying }
+
     fun feet(): Vec3? {
         val lvl = level ?: return null
         lvl.getEntity(bodyId)?.let { return it.position() }

@@ -23,6 +23,7 @@ class VampirePage : Page {
     private val bosses get() = ConfManager.config.bosses
     private val bc get() = ConfManager.config.broadcast
     private val skip get() = ConfManager.config.skip
+    private val slayers get() = ConfManager.config.slayers
 
     // mechanics hud \\
     private val hudTitle = "Mechanics Hud"
@@ -60,6 +61,8 @@ class VampirePage : Page {
         }
     }
 
+    private val nested = mapOf("ICHOR" to listOf(ichorTitle, tracerTitle), "CLOTGOYLES" to listOf(boxTitle, tracerTitle),
+        "KILLER SPRING" to listOf(boxTitle, tracerTitle))
     private val nestT = HashMap<String, Float>()
 
     private fun open(key: String) = (nestT[key] ?: 0f) > 0.9f
@@ -73,6 +76,24 @@ class VampirePage : Page {
     private val impelWarn = Segmented.toggle(bosses.impelWarn) { bosses.impelWarn = it }
     private val clickTitle = "Impel click fix"
     private val impelClick = Segmented.toggle(bosses.impelClick) { bosses.impelClick = it }
+
+    // mob highlight \\
+    private val mobTitle = "Mob highlight"
+    private val mobOn = Segmented.toggle(bosses.mobHighlight) { bosses.mobHighlight = it }
+
+    // quest xp \\
+    private val questTitle = "Quest XP"
+    private val quest = Segmented.toggle(slayers.questXp) { slayers.questXp = it }
+    private val whereTitle = "Show on"
+    private val where = Segmented(listOf("Hud", "Scoreboard"), if (slayers.questBoard) 1 else 0) { slayers.questBoard = it == 1 }.apply { w = 140 }
+    private var questExp = if (slayers.questXp) 1f else 0f
+
+    // boss hitbox \\
+    private val bossHitboxTitle = "Boss hitbox"
+    private val bossHitbox = Segmented.toggle(bosses.bossHitbox) { bosses.bossHitbox = it }
+    private val typeTitle = "Hitbox type"
+    private val hitboxType = Segmented(listOf("Hollow", "Full"), if (bosses.hitboxFull) 1 else 0) { bosses.hitboxFull = it == 1 }.apply { w = 100 }
+    private var hitboxExp = if (bosses.bossHitbox) 1f else 0f
 
     // steak indicator \\
     private val stakeTitle = "Steak indicator"
@@ -97,6 +118,8 @@ class VampirePage : Page {
     private val hideTitle = "Hide clotgoyles"
     private val hide = Segmented.toggle(skip.hideClots) { skip.hideClots = it }
     private val opacity = Stepper(skip.clotOpacity, 0, 100, 10, "%") { skip.clotOpacity = it }
+    private val clotHitboxTitle = "Clotgoyle hitbox on aim"
+    private val clotHitbox = Segmented.toggle(skip.clotHitbox) { skip.clotHitbox = it }
     private val aims = PhaseSkip.AIMS.map { (key, def) -> key to skipColor(key, def) }
     private val lineColor = skipColor("line", Theme.HUD_ACCENT_RGB)
     private var skipExp = if (skip.on) 1f else 0f
@@ -141,22 +164,22 @@ class VampirePage : Page {
 
     // page \\
     override fun options() =
-        listOf(hudTitle, maniaTitle, "Ichor predictor", "Clotgoyles landing box", "Killer Spring landing box",
-            "Ichor tracer", "Killer Spring tracer", "Clotgoyles tracer", helpTitle, impelTitle, clickTitle, stakeTitle, glowTitle,
-            slotTitle, stakeChTitle, textTitle,
-            skipTitle, crossTitle, lineTitle, hideTitle,
+        listOf(hudTitle, maniaTitle, helpTitle, impelTitle, clickTitle, mobTitle, questTitle, whereTitle, bossHitboxTitle, typeTitle,
+            stakeTitle, glowTitle, slotTitle, stakeChTitle, textTitle,
+            skipTitle, crossTitle, lineTitle, hideTitle, clotHitboxTitle,
             aggroTitle, adoptTitle, warnTitle, lootTitle) +
-                Bloodfiend.MECHANICS.map { it.label } +
+                rows.map { it.m.label } + rows.flatMap { r -> nested[r.m.key].orEmpty().map { "${r.m.label} $it" } } +
                 listOf(castTitle) + casts.map { "${it.title} broadcast" }
 
     override fun draw(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
                       mouseX: Int, mouseY: Int, dt: Float): Int {
         val y = drawHud(ctx, font, left, right, top, mouseX, mouseY, dt)
         val y2 = drawHelper(ctx, font, left, right, y, mouseX, mouseY, dt)
-        val y3 = drawStake(ctx, font, left, right, y2, mouseX, mouseY, dt)
-        val y4 = drawSkip(ctx, font, left, right, y3, mouseX, mouseY, dt)
-        val y5 = drawAggro(ctx, font, left, right, y4, mouseX, mouseY, dt)
-        return drawCasts(ctx, font, left, right, y5, mouseX, mouseY, dt)
+        val y3 = drawHitbox(ctx, font, left, right, y2, mouseX, mouseY, dt)
+        val y4 = drawStake(ctx, font, left, right, y3, mouseX, mouseY, dt)
+        val y5 = drawSkip(ctx, font, left, right, y4, mouseX, mouseY, dt)
+        val y6 = drawAggro(ctx, font, left, right, y5, mouseX, mouseY, dt)
+        return drawCasts(ctx, font, left, right, y6, mouseX, mouseY, dt)
     }
 
     private fun drawHud(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -221,7 +244,57 @@ class VampirePage : Page {
         impelClick.x = r3.ctrlX
         impelClick.y = r3.ctrlY
         impelClick.draw(ctx, font, mouseX, mouseY, dt)
-        return r3.bottom + 14
+        val r4 = Rows.option(ctx, font, left, right, r3.bottom + 14, mobTitle,
+            "outlines thralls, splatters and fledglings, uses the accent color", mobOn.w, mobOn.h)
+        mobOn.x = r4.ctrlX
+        mobOn.y = r4.ctrlY
+        mobOn.draw(ctx, font, mouseX, mouseY, dt)
+        return drawQuest(ctx, font, left, right, r4.bottom + 14, mouseX, mouseY, dt)
+    }
+
+    private fun drawQuest(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                          mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, questTitle,
+            "hypixel shows kills instead of xp, this shows your real quest xp and which kill will spawn the boss", quest.w, quest.h)
+        quest.x = row.ctrlX
+        quest.y = row.ctrlY
+        val mainB = row.bottom
+        questExp = Fx.approach(questExp, if (slayers.questXp) 1f else 0f, dt, 12f)
+        val full = 10 + ROW
+        val bottom = mainB + (full * questExp).toInt()
+
+        if (questExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * questExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, questTitle, row)
+        quest.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, questExp)
+            sub(ctx, font, left, right, mainB + 10, whereTitle, where, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+        return bottom + 14
+    }
+
+    private fun drawHitbox(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
+                           mouseX: Int, mouseY: Int, dt: Float): Int {
+        val row = Rows.layout(font, left, right, top, bossHitboxTitle, "shows boss's hitbox, uses the accent color", bossHitbox.w, bossHitbox.h)
+        bossHitbox.x = row.ctrlX
+        bossHitbox.y = row.ctrlY
+        val mainB = row.bottom
+        hitboxExp = Fx.approach(hitboxExp, if (bosses.bossHitbox) 1f else 0f, dt, 12f)
+        val full = 10 + ROW
+        val bottom = mainB + (full * hitboxExp).toInt()
+
+        if (hitboxExp > 0f) ctx.fill(left - 6, top - 5, right + 6, bottom + 6, ((0x14 * hitboxExp).toInt() shl 24) or Theme.INK_RGB)
+        Rows.drawText(ctx, font, left, top, bossHitboxTitle, row)
+        bossHitbox.draw(ctx, font, mouseX, mouseY, dt)
+
+        if (bottom > mainB) {
+            val a = Rows.beginGroup(ctx, left, right, mainB, bottom, full, hitboxExp)
+            sub(ctx, font, left, right, mainB + 10, typeTitle, hitboxType, a, mouseX, mouseY, dt)
+            ctx.disableScissor()
+        }
+        return bottom + 14
     }
 
     private fun drawStake(ctx: GuiGraphicsExtractor, font: Font, left: Int, right: Int, top: Int,
@@ -263,7 +336,7 @@ class VampirePage : Page {
         aimT = Fx.approach(aimT, if (skip.crosshair) 1f else 0f, dt, 12f)
         hideT = Fx.approach(hideT, if (skip.hideClots) 1f else 0f, dt, 12f)
         val aimH = (ROW * aimT).toInt()
-        val hideH = (ROW * hideT).toInt()
+        val hideH = (2 * ROW * hideT).toInt()
         val full = 10 + 3 * ROW + aimH + hideH
         val bottom = mainB + (full * skipExp).toInt()
 
@@ -298,14 +371,15 @@ class VampirePage : Page {
             y = sub(ctx, font, left, right, y, lineTitle, line, a, mouseX, mouseY, dt)
             y = sub(ctx, font, left, right, y, hideTitle, hide, a, mouseX, mouseY, dt)
             if (hideH > 0) {
-                val oy = y - ROW + hideH
+                val oy = y - 2 * ROW + hideH
                 ctx.enableScissor(left - 6, y - 4, right + 6, y + hideH)
-                ctx.fill(left + 14, oy - 4, left + 16, oy + 10, a or Theme.ACCENT_RGB)
+                ctx.fill(left + 14, oy - 4, left + 16, oy + ROW + 10, a or Theme.ACCENT_RGB)
                 ctx.fill(left + 16, oy + 8, left + 24, oy + 10, a or Theme.ACCENT_RGB)
                 ctx.text(font, "opacity", left + 28, oy + 5, a or Theme.HINT_RGB, Theme.SHADOW)
                 opacity.x = right - opacity.w
                 opacity.y = oy
                 opacity.draw(ctx, font, mouseX, mouseY, dt)
+                Rows.subSub(ctx, font, left, right, oy + ROW, clotHitboxTitle, clotHitbox, a, mouseX, mouseY, dt)
                 ctx.disableScissor()
             }
             ctx.disableScissor()
@@ -391,9 +465,12 @@ class VampirePage : Page {
             for (c in casts) if (c.field.click(mx, my)) onField = true
         } else casts.forEach { it.field.unfocus() }
         if (onField) return true
-        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || impelClick.click(mx, my) || stakeOn.click(mx, my) ||
+        return hud.click(mx, my) || maniaHelp.click(mx, my) || impelWarn.click(mx, my) || impelClick.click(mx, my) ||
+                mobOn.click(mx, my) || quest.click(mx, my) || (questExp > 0.9f && where.click(mx, my)) || bossHitbox.click(mx, my) ||
+                (hitboxExp > 0.9f && hitboxType.click(mx, my)) || stakeOn.click(mx, my) ||
                 (stakeExp > 0.9f && (stakeHl.click(mx, my) || stakeSlot.click(mx, my) || stakeCh.click(mx, my) || stakeText.click(mx, my))) ||
-                skipOn.click(mx, my) || (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) || hide.click(mx, my) || (hideT > 0.9f && opacity.click(mx, my)) ||
+                skipOn.click(mx, my) || (skipExp > 0.9f && (cross.click(mx, my) || line.click(mx, my) ||
+                hide.click(mx, my) || (hideT > 0.9f && (opacity.click(mx, my) || clotHitbox.click(mx, my))) ||
                 lineColor.click(mx, my) || (aimT > 0.9f && aims.any { it.second.click(mx, my) }))) || aggroOn.click(mx, my) ||
                 (aggroExp > 0.9f && (aggroWarn.click(mx, my) || aggroLoot.click(mx, my))) || adoptOn.click(mx, my) || castOn.click(mx, my) ||
                 (castExp > 0.9f && casts.any { it.ctrl.click(mx, my) }) || (exp> 0.9f && (maniaWarn.click(mx, my) || (open("ICHOR") && ichorPre.click(mx, my))

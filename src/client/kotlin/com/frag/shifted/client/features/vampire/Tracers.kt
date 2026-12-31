@@ -4,6 +4,7 @@ import com.frag.shifted.Shifted
 import com.frag.shifted.client.config.ConfManager
 import com.frag.shifted.client.features.rift.ScribeSkip
 import com.frag.shifted.client.features.slayers.Sven
+import com.frag.shifted.client.features.visual.PartyHighlight
 import com.frag.shifted.client.gui.Theme
 import com.frag.shifted.client.utils.Buffers
 import com.frag.shifted.client.utils.Location
@@ -68,9 +69,12 @@ object Tracers {
     private fun refreshGlow() {
         glow.clear()
         val lvl = Minecraft.getInstance().level ?: return
-        if (!Location.onHypixel() || !Location.inRift()) return
+        if (!Location.onHypixel()) return
+        for (id in PartyHighlight.ids(lvl)) glow[id] = PartyHighlight.color
+        if (!Location.inRift()) return
 
         for (id in ScribeSkip.mine()) glow[id + 1] = Theme.HUD_ACCENT_RGB // head only
+        for (id in MobHighlight.ids(lvl)) glow[id] = Theme.HUD_ACCENT_RGB // splatters are head only too
         if (on("ICHOR")) for (e in BossTracker.ownIchors()) glow[skull(lvl, e).id] = LandingBox.color("ICHOR") and 0xFFFFFF
         if (on("CLOTGOYLES")) for (e in Hounds.ownHounds()) if (!PhaseSkip.gone(e.id) && !PhaseSkip.faded(e.id)) glow[e.id] = LandingBox.color("CLOTGOYLES") and 0xFFFFFF
         if (on("KILLER SPRING")) for (top in BossTracker.ownSprings()) {
