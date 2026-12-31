@@ -286,7 +286,7 @@ object ManiaHelper {
         val manias = BossTracker.otherManias().filter { abs(it.feet.y - floorY) <= STOREY * 2 }
         val flat = cells.filter { own(it.y) }
         if (cyc != null && cyc == unsure && !late(flat, t, manias)) return
-        if (ended.values.any { twin(it.first) || fits(cells, it.first) }) return
+        if (ended.values.any { twin(it.first) || fits(cells, it.first) && !exact(flat, t, manias) }) return
         val others = manias.filter { abs(it.feet.y - floorY) <= STOREY }.map { it.feet }
         fun mine(p: BlockPos, cx: Double, cz: Double): Boolean {
             if (!own(p.y)) return false
